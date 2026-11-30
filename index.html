@@ -1951,7 +1951,9 @@ async function saveEditor(){
  }catch(e){$('#editor-error').textContent=e.message;$('#editor-error').scrollIntoView({block:'nearest'});}finally{save.disabled=false}
 }
 
+var __batchAt=0;
 function startBatch(text){
+ var __now=Date.now();if(__now-__batchAt<700)return;__batchAt=__now;
  if(!text.trim())return toast('先写一句消费内容');
  try{
   const records=parseSentences(text);
@@ -2066,6 +2068,32 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   });
 }
+</script>
+<script id="parse-tap-fix">
+(function(){
+  var guard=0;
+  function fire(){
+    var input=document.getElementById('sentence');
+    if(!input)return;
+    var v=(input.value||'').trim();
+    if(!v)return;
+    var now=Date.now();
+    if(now-guard<700)return;
+    guard=now;
+    try{ startBatch(v); }catch(e){}
+  }
+  document.addEventListener('pointerdown',function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest('#parse'))fire();
+  },true);
+  document.addEventListener('touchstart',function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest('#parse'))fire();
+  },{capture:true,passive:true});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&e.target&&e.target.id==='sentence'){e.preventDefault();fire();}
+  },true);
+})();
 </script>
 </body>
 </html>
