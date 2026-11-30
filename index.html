@@ -153,6 +153,8 @@ body.device-phone .price-product small{display:none}
   body.device-phone .cost-mini b{font-size:17px;line-height:1.2}
   body.device-phone .cost-mini small{font-size:10.5px;line-height:1.35;opacity:.75}
 }
+body.device-phone .dialog-foot .btn{min-width:0}
+.btn:disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
 <body class="device-pc">
@@ -1843,7 +1845,43 @@ function returnSectionHtml(r){
   </div>
  </section>`;
 }
+var editorCopySource=null;
+var editorSaving=false;
+function copyGuardMsg(){
+ const d=$('#e-purchase_date'),t=$('#e-purchase_time');
+ if(!editorCopySource||!d||!t)return{blocked:false,text:''};
+ const same=d.value===editorCopySource.date&&(t.value||'')===editorCopySource.time;
+ return{blocked:same,text:same?'复制出来的记录，请先修改「消费日期」或「购买时间」再保存。':'与原记录时间不同，可以保存。'};
+}
+function updateCopyGuard(){
+ const hint=$('#copy-hint'),save=$('#save-record');
+ if(!hint||!save)return;
+ if(!editorCopySource){hint.hidden=true;return;}
+ const g=copyGuardMsg();
+ hint.hidden=false;hint.textContent=g.text;
+ hint.style.color=g.blocked?'var(--bad)':'var(--muted)';
+ save.disabled=g.blocked;
+}
+function startCopy(src){
+ if(!src)return;
+ const clone=structuredClone(src);
+ clone.id='';
+ clone.refund_status='none';clone.refund=0;clone.expected_refund=null;
+ clone.return_status='none';clone.return_shipping_fee=null;clone.insurance_fee=null;clone.shipping_reimbursed=null;
+ clone.created_at='';clone.updated_at='';
+ window.__copySrc={date:src.purchase_date||'',time:src.purchase_time||''};
+ openEditor(clone);
+ const more=$('#more-info');
+ if(more){const p=document.createElement('p');p.id='copy-hint';p.className='hint field full';more.parentNode.insertBefore(p,more);}
+ ['#e-purchase_date','#e-purchase_time'].forEach(function(s){
+  const el=$(s);if(!el)return;
+  el.addEventListener('input',updateCopyGuard);
+  el.addEventListener('change',updateCopyGuard);
+ });
+ updateCopyGuard();
+}
 function openEditor(record=null,onReturn=null,saveDirect=false){
+ editorCopySource=window.__copySrc||null;window.__copySrc=null;editorSaving=false;
  const d=$('#editor-dialog');editorDraft=structuredClone(record||blankRecord());editorReturn=onReturn;editorSaveDirect=saveDirect;editorDirty=false;
  editorSpecOpen=hasSpecInfo(editorDraft);editorFeeOpen=hasReturnFee(editorDraft);
  const r=editorDraft,hasDiscount=r.original_price!=null||(r.discounts||[]).length>0;
@@ -1851,7 +1889,7 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  const delta=r.original_price!=null?Math.round((r.original_price-r.price-originalDiscounts.reduce((s,x)=>s+x.amount,0))*100)/100:0;
  if(delta>0)originalDiscounts.push({type:'其他',amount:delta});
  r.discounts=originalDiscounts;
- d.innerHTML=`<div class="dialog-head"><h2>${onReturn?'核对这笔记录':r.id?'编辑记录':'记一笔'}</h2><button class="icon-btn" id="editor-close" aria-label="关闭">×</button></div><div class="dialog-body"><form id="record-form" novalidate><div class="form-grid">
+ d.innerHTML=`<div class="dialog-head"><h2>${onReturn?'核对这笔记录':editorCopySource?'记一笔 · 复制':r.id?'编辑记录':'记一笔'}</h2><button class="icon-btn" id="editor-close" aria-label="关闭">×</button></div><div class="dialog-body"><form id="record-form" novalidate><div class="form-grid">
  ${onReturn?(r.warnings||[]).map(w=>`<p class="warning field full" role="status">${esc(w)}</p>`).join(''):''}
  <label class="field full">名称<input id="e-name" name="name" value="${esc(r.name)}" maxlength="120" placeholder="例如：豆腐猫砂、午饭" autocomplete="off" list="history-names"></label>
  <datalist id="history-names">${[...new Set(activeRecords('').map(x=>x.name))].slice(0,300).map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
@@ -1872,7 +1910,7 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  </div></details>
  <details class="more" id="refund-info" ${r.return_status!=='none'&&r.return_status||refundStatusOf(r)!=='none'||hasReturnFee(r)?'open':''}><summary>退货与退款 <span class="muted">选填，保留原消费</span></summary><div class="more-body">${returnSectionHtml(r)}<p class="hint">实际支出 = 实付 − 已到账商品退款 + 退货运费 + 运费险保费 − 已报销运费。各费用请勿重复计入实付。</p></div></details>
  <div class="error" id="editor-error" role="alert"></div></form></div>
- <div class="dialog-foot">${r.id&&!onReturn?'<button class="btn danger" id="delete-record">删除</button>':''}<button class="btn" id="editor-cancel">取消</button><button class="btn primary" id="save-record">${saveDirect?'确认并保存':onReturn?'确认这笔':'保存记录'}</button></div>`;
+ <div class="dialog-foot">${r.id&&!onReturn?'<button class="btn danger" id="delete-record">删除</button><button class="btn" type="button" id="copy-record">复制</button>':''}<button class="btn" id="editor-cancel">取消</button><button class="btn primary" id="save-record">${saveDirect?'确认并保存':onReturn?'确认这笔':'保存记录'}</button></div>`;
  if(!d.open)d.showModal();renderDiscountRows(r.discounts);updatePrevious();updateFuelVisibility();updateReturnVisibility();
  $('#editor-close').onclick=closeEditor;$('#editor-cancel').onclick=closeEditor;d.oncancel=e=>{e.preventDefault();closeEditor()};
  $('#record-form').oninput=()=>{editorDirty=true};$('#record-form').onchange=()=>{editorDirty=true};
@@ -1889,6 +1927,7 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  $('#e-original_price').oninput=calcDiscount;
  $('#discount-add').onclick=()=>{const a=readDiscountRows();if(a.length>=10)return toast('最多叠加 10 项优惠');renderDiscountRows([...a,{type:'红包',amount:''}]);editorDirty=true};
  $('#save-record').onclick=saveEditor;$('#record-form').onsubmit=e=>{e.preventDefault();saveEditor()};
+ if($('#copy-record'))$('#copy-record').onclick=()=>startCopy(editorDraft);
  if($('#delete-record'))$('#delete-record').onclick=async()=>{if(await confirmDialog('删除这笔记录？','删除后不计入统计，可从此前导出的 JSON 备份中恢复。')){const next=structuredClone(db);next.records.find(x=>x.id===r.id).deleted_at=iso();try{await commitDB(next);d.close();render();toast('已删除')}catch(e){$('#editor-error').textContent=e.message}}};
 }
 function setReturnStatus(status){
@@ -1925,12 +1964,13 @@ function renderDiscountRows(rows){$('#discount-rows').innerHTML=rows.map((x,i)=>
 function readDiscountRows(){return $$('.discount-row').map(el=>({type:$('.discount-type',el).value,amount:$('.discount-amount',el).value}))}
 function calcDiscount(){if(!$('#has-discount').checked)return;const gross=Number($('#e-original_price').value),ds=readDiscountRows();const sum=ds.reduce((s,d)=>s+Number(d.amount||0),0);const paid=Math.round((gross-sum)*100)/100;if(paid<0||!Number.isFinite(paid)){$('#discount-result').textContent='优惠金额不能超过优惠前金额';return}$('#e-price').value=paid;$('#discount-result').textContent=`优惠合计 ${money(sum)}，实付 ${money(paid)}`}
 function updatePrevious(){const p=previousPurchase($('#e-name').value,$('#e-scene').value,{date:$('#e-purchase_date').value,ignoreId:editorDraft?.id});const el=$('#previous-purchase');el.classList.toggle('show',!!p);el.textContent=p?`上次购入：${p.purchase_date} · ${daysBetween(p.purchase_date,$('#e-purchase_date').value)} 天前 · 实付 ${money(p.price)}`:''}
-async function closeEditor(){if($('#save-record')?.disabled)return;if(editorDirty&&!await confirmDialog('放弃这次填写？','尚未保存的修改将不会保留。'))return;$('#editor-dialog').close();if(editorReturn){const cb=editorReturn;editorReturn=null;cb(null)}}
+async function closeEditor(){if(editorSaving)return;if(editorDirty&&!await confirmDialog('放弃这次填写？','尚未保存的修改将不会保留。'))return;$('#editor-dialog').close();if(editorReturn){const cb=editorReturn;editorReturn=null;cb(null)}}
 async function saveEditor(){
- const save=$('#save-record');if(save.disabled)return;save.disabled=true;
+ const save=$('#save-record');if(save.disabled)return;save.disabled=true;editorSaving=true;
  try{
   const obj={...editorDraft,...Object.fromEntries(new FormData($('#record-form')))};delete obj.warnings;delete obj.previous;delete obj.raw;
   if(!validDate(obj.purchase_date)||obj.purchase_date>today())throw new Error('请选择今天或之前的有效日期');
+  if(editorCopySource&&copyGuardMsg().blocked)throw new Error('复制出来的记录，请先修改消费日期或购买时间');
   if(obj.price==='')throw new Error('请填写实付金额');
   obj.is_fuel=$('#e-is_fuel').checked;
   obj.refund=optNum(obj.refund)||0;
@@ -1948,7 +1988,7 @@ async function saveEditor(){
    return;
   }
   const next=structuredClone(db),i=next.records.findIndex(x=>x.id===r.id);if(i>=0)next.records[i]=r;else next.records.push(r);await commitDB(next);$('#editor-dialog').close();render();toast(i>=0?'修改已保存':'已记下这一笔');
- }catch(e){$('#editor-error').textContent=e.message;$('#editor-error').scrollIntoView({block:'nearest'});}finally{save.disabled=false}
+ }catch(e){$('#editor-error').textContent=e.message;$('#editor-error').scrollIntoView({block:'nearest'});}finally{editorSaving=false;if(save&&save.isConnected&&!editorCopySource)save.disabled=false;else if(save&&save.isConnected)updateCopyGuard()}
 }
 
 var __batchAt=0;
