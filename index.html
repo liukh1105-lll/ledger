@@ -180,12 +180,22 @@ body.device-phone .filter-toggle{display:flex;align-items:center;justify-content
 body.device-phone .filters.show-extra .filter-toggle{color:var(--primary);border-color:var(--primary)}
 body.device-phone .filter-extra{display:none}
 body.device-phone .filters.show-extra .filter-extra{display:contents}
-body.device-phone .toolbar{align-items:stretch}
+body.device-phone .toolbar{align-items:flex-end}
+body.device-phone .toolbar .field{font-size:0;gap:0}
+body.device-phone .toolbar .field input,body.device-phone .toolbar .field select{font-size:15px;height:46px}
+body.device-phone .toolbar .chip-all{height:46px}
 body.device-phone #all-months{font-size:13px;padding:5px 12px;align-self:flex-start}
 body.device-phone .kpi-grid{gap:10px}
 body.device-phone .kpi{padding:12px 14px;min-height:0}
 body.device-phone .kpi span{font-size:12px}
 body.device-phone .kpi b{font-size:21px;margin-top:2px}
+.chip-all{display:none}
+body.device-phone .filters{display:flex;align-items:stretch;gap:8px;margin-top:2px}
+body.device-phone .filters .field{flex:1 1 auto;min-width:0;font-size:0;gap:0}
+body.device-phone .filters input,body.device-phone .filters select{font-size:15px;height:46px}
+body.device-phone .filter-toggle{flex:0 0 auto;width:auto;padding:0 14px;height:46px}
+body.device-phone .chip-all{display:flex;align-items:center;flex:0 0 auto;padding:0 16px;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+body.device-phone #all-months{display:none}
 </style>
 </head>
 <body class="device-pc">
@@ -1771,7 +1781,7 @@ function renderHome(){
  return `<form class="sentence-entry" id="sentence-form"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14Z"/></svg><input id="sentence" type="text" maxlength="5000" placeholder="${document.body.classList.contains('device-phone')?'记一笔：午饭 18':'记一笔，比如：午饭｜18｜支付宝'}" aria-label="一句话记账" autocomplete="off" enterkeyhint="go"><button class="btn primary" id="parse" type="submit">识别核对</button></form>${backupBar()}${homeHero(month)}${pendingTasksPanel(all)}<div class="home-panels"><section class="card recent-panel"><div class="panel-heading"><h2>最近记录</h2><button class="btn small text-btn" data-all-records>全部 <span aria-hidden="true">↗</span></button></div><div class="record-list">${recent.length?recent.map(recordHTML).join(''):'<div class="soft-empty recent-empty"><svg class="empty-line-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 5h20v31l-5-3-5 3-5-3-5 3Z M15 13h10M15 19h10M15 25h6"/></svg><p>从第一笔开始</p><small>吃饭、买猫砂，都值得记一下。</small></div>'}</div></section>${mixPanel(month)}</div>`;
 }
 function filteredRecords(){return activeRecords(state.month).filter(r=>(!state.q||(r.name+' '+r.note+' '+r.platform).toLowerCase().includes(state.q.toLowerCase()))&&(!state.scene||r.scene===state.scene)&&(!state.necessity||r.necessity===state.necessity)&&(!state.refund||refundStatusOf(r)===state.refund))}
-function filterHTML(){return `<div class="toolbar"><input class="search" id="filter-q" aria-label="搜索记录" placeholder="搜索名称、平台或备注" value="${esc(state.q)}"><button class="btn" data-new>＋ 记一笔</button><button class="btn small" data-all-records>清除筛选</button></div><div class="filters"><label class="field">月份<input type="month" id="filter-month" value="${esc(state.month)}"></label><button class="filter-toggle" type="button" id="filter-toggle">更多筛选</button><div class="filter-extra"><label class="field">场景<select id="filter-scene">${options([['','全部场景'],...SCENES.map(s=>[s.id,s.label])],state.scene)}</select></label><label class="field">必要性<select id="filter-necessity">${options([['','全部必要性'],...NECESSITIES.map(s=>[s.id,s.label])],state.necessity)}</select></label><label class="field">退款状态<select id="filter-refund">${options([['','全部状态'],...Object.entries(REFUND_STATUS_MAP)],state.refund||'')}</select></label></div></div><div class="toolbar"><button class="btn small" id="all-months">查看全部月份</button>${state.refund==='pending'?'<span class="tag return-pending">当前只看退款中</span>':''}</div>`}
+function filterHTML(){return `<div class="toolbar"><input class="search" id="filter-q" aria-label="搜索记录" placeholder="搜索名称、平台或备注" value="${esc(state.q)}"><button class="btn" data-new>＋ 记一笔</button><button class="btn small" data-all-records>清除筛选</button></div><div class="filters"><label class="field">月份<input type="month" id="filter-month" value="${esc(state.month)}"></label><button class="filter-toggle" type="button" id="filter-toggle">更多筛选</button><div class="filter-extra"><label class="field">场景<select id="filter-scene">${options([['','全部场景'],...SCENES.map(s=>[s.id,s.label])],state.scene)}</select></label><label class="field">必要性<select id="filter-necessity">${options([['','全部必要性'],...NECESSITIES.map(s=>[s.id,s.label])],state.necessity)}</select></label><label class="field">退款状态<select id="filter-refund">${options([['','全部状态'],...Object.entries(REFUND_STATUS_MAP)],state.refund||'')}</select></label></div><button class="chip-all" type="button" data-all-months>全部</button></div><div class="toolbar"><button class="btn small" id="all-months">查看全部月份</button>${state.refund==='pending'?'<span class="tag return-pending">当前只看退款中</span>':''}</div>`}
 function renderList(){
  const list=filteredRecords(),limit=state.listLimit||200,groups=new Map();
  for(const r of list){if(!groups.has(r.purchase_date))groups.set(r.purchase_date,[]);groups.get(r.purchase_date).push(r)}
@@ -1793,7 +1803,7 @@ function alipaySplitHtml(list){const pay=list.filter(r=>r.alipay_bill_category!=
  const list=activeRecords(state.month),scope=state.month?`${state.month} 消费`:'全部消费';
  const groups=groupSumActual(list,r=>r.scene),max=Math.max(1,...groups.map(g=>g.value)),negative=groups.some(g=>g.value<0);
  const days=groupSumActual(list,r=>r.purchase_date).sort((a,b)=>a.id.localeCompare(b.id));
- return `<div class="toolbar"><label class="field">统计月份<input id="insight-month" type="month" value="${esc(state.month)}"></label><button class="btn small" id="all-months">查看全部月份</button></div>
+ return `<div class="toolbar"><label class="field">统计月份<input id="insight-month" type="month" value="${esc(state.month)}"></label><button class="chip-all" type="button" data-all-months>全部</button><button class="btn small" id="all-months">查看全部月份</button></div>
  <div class="kpi-grid"><div class="card kpi"><span>${esc(scope)}</span><b>${money(spentTotal(list))}</b></div><div class="card kpi"><span>已到账商品退款</span><b>${money(refundedTotal(list))}</b></div><div class="card kpi emphasis"><span>实际支出</span><b>${money(actualTotal(list))}</b></div><div class="card kpi"><span>优惠合计</span><b>${money(list.reduce((s,r)=>s+discountTotal(r),0))}</b></div><div class="card kpi"><span>消费笔数</span><b>${list.length}</b></div><div class="card kpi"><span>单笔实际均值</span><b>${list.length?money(actualTotal(list)/list.length):'—'}</b></div></div>
  <p class="muted day-scope">实际支出 = 消费实付 − 已到账商品退款 + 退货运费 + 运费险保费 − 已报销运费。本范围附加费用净额 ${money(feeAdjustmentTotal(list))}；预计退款不扣减。${REFUND_DATE_NOTE}</p>
  <div class="home-grid"><section class="card"><div class="section-title" style="margin-top:0"><h2>每天实际花多少</h2></div>${dailyChartHTML(days)}</section><section class="card"><div class="section-title" style="margin-top:0"><h2>必要性分布</h2></div>${necessityHTML(list)}</section></div>
@@ -2221,9 +2231,13 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 <script id="filter-toggle-js">
 document.addEventListener('click', function (e) {
   var t = e.target.closest && e.target.closest('#filter-toggle');
-  if (!t) return;
-  var box = document.querySelector('.filters');
-  if (box) box.classList.toggle('show-extra');
+  if (t) {
+    var box = document.querySelector('.filters');
+    if (box) box.classList.toggle('show-extra');
+    return;
+  }
+  var a = e.target.closest && e.target.closest('[data-all-months]');
+  if (a) { state.month = ''; state.listLimit = 200; render(); }
 });
 </script>
 </body>
