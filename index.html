@@ -1940,9 +1940,6 @@ function startCopy(src){ if(!src)return;
  clone.created_at='';clone.updated_at='';
  window.__copySrc={date:src.purchase_date||'',time:src.purchase_time||''};
  openEditor(clone);
- const dp=$('#e-purchase_date'),tp=$('#e-purchase_time');
- if(dp)dp.value=today();
- if(tp)tp.value=new Date().toTimeString().slice(0,5);
  const more=$('#more-info');
  if(more){const p=document.createElement('p');p.id='copy-hint';p.className='hint field full';more.parentNode.insertBefore(p,more);}
  ['#e-purchase_date','#e-purchase_time'].forEach(function(s){
