@@ -157,12 +157,23 @@ body.device-phone .dialog-foot .btn{min-width:0}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .name-matches{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .name-matches .nm-title{margin:0 0 2px;font-size:12px;color:var(--muted)}
-.name-match{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.name-match{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--ink);width:100%}
 .name-match:hover,.name-match:active{border-color:var(--primary);background:var(--soft)}
+.name-match .nm-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .name-match .nm-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .name-match .nm-meta{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.name-match .nm-copy{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--primary);background:var(--soft);border-radius:999px;padding:5px 12px}
 body.device-phone .name-match{padding:11px 12px}
 body.device-phone .name-match .nm-meta{font-size:11.5px}
+body.device-phone .toolbar{flex-wrap:nowrap;min-width:0;gap:8px}
+body.device-phone .toolbar>*{min-width:0}
+body.device-phone .toolbar .field{flex:1 1 auto;min-width:0}
+body.device-phone .toolbar .field input,body.device-phone .toolbar .field select{width:100%;min-width:0}
+body.device-phone .toolbar .search{flex:1 1 auto;min-width:0}
+body.device-phone .toolbar .btn{flex:0 0 auto;white-space:nowrap}
+body.device-phone .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.device-phone .filters .field{min-width:0}
+body.device-phone .filters input,body.device-phone .filters select{width:100%;min-width:0}
 </style>
 </head>
 <body class="device-pc">
@@ -1909,11 +1920,12 @@ function renderNameMatches(){
  const groups=nameMatchGroups(input.value);
  if(!groups.length){box.hidden=true;box.innerHTML='';return;}
  box.hidden=false;
- box.innerHTML='<p class="nm-title">历史记录 · 点一条即可带入并复制</p>'
+ box.innerHTML='<p class="nm-title">历史记录 · 点一条即可复制成今天的一笔</p>'
   +groups.map(function(g){
     return '<button type="button" class="name-match" data-name="'+esc(g.name)+'">'
-     +'<span class="nm-name">'+esc(g.name)+'</span>'
-     +'<span class="nm-meta">'+g.count+' 次 · 最近 '+esc(g.last.purchase_date||'')+' · '+money(g.last.price)+'</span>'
+     +'<span class="nm-main"><span class="nm-name">'+esc(g.name)+'</span>'
+     +'<span class="nm-meta">'+g.count+' 次 · 最近 '+esc(g.last.purchase_date||'')+' · '+money(g.last.price)+'</span></span>'
+     +'<span class="nm-copy">复制</span>'
      +'</button>';
   }).join('');
  box.querySelectorAll('.name-match').forEach(function(b){
@@ -1928,6 +1940,9 @@ function startCopy(src){ if(!src)return;
  clone.created_at='';clone.updated_at='';
  window.__copySrc={date:src.purchase_date||'',time:src.purchase_time||''};
  openEditor(clone);
+ const dp=$('#e-purchase_date'),tp=$('#e-purchase_time');
+ if(dp)dp.value=today();
+ if(tp)tp.value=new Date().toTimeString().slice(0,5);
  const more=$('#more-info');
  if(more){const p=document.createElement('p');p.id='copy-hint';p.className='hint field full';more.parentNode.insertBefore(p,more);}
  ['#e-purchase_date','#e-purchase_time'].forEach(function(s){
