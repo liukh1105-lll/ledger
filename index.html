@@ -179,6 +179,8 @@ body.device-phone .filters input,body.device-phone .filters select{width:100%;mi
 body.device-phone .filter-toggle{display:flex;align-items:center;justify-content:center;height:46px;border:1px dashed var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
 body.device-phone .filters.show-extra .filter-toggle{color:var(--primary);border-color:var(--primary)}
 body.device-phone .filter-extra{display:none}
+body.device-phone .filters.show-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body.device-phone .filters.show-extra .filter-toggle{grid-column:1/-1;height:38px;margin-top:-2px}
 body.device-phone .filters.show-extra .filter-extra{display:contents}
 body.device-phone .toolbar{align-items:flex-end}
 body.device-phone .toolbar .field{font-size:0;gap:0}
