@@ -1396,10 +1396,7 @@ function returnMeta(r){
  if(status==='received')return {label:'已到账',cls:'return-done',note:`已退 ${money(receivedRefundOf(r))}`};
  return null;
 }
-function frequencyTag(r){
- const label=r.purchase_frequency?PURCHASE_FREQUENCY_MAP[r.purchase_frequency]?.label:'';
- return label?`<span class="tag">${label}</span>`:'';
-}
+function frequencyTag(r){return '';}
 function recordHTML(r){
  const scene=SCENE_MAP[r.scene]||SCENE_MAP.other,rs=returnMeta(r),fees=feeAdjustmentTotal([r]);
  const adjusted=receivedRefundOf(r)>0||fees!==0;
