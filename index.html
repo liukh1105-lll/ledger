@@ -1397,6 +1397,8 @@ function returnMeta(r){
  return null;
 }
 function frequencyTag(r){return '';}
+function subcatMap(){var m={};(db.records||[]).forEach(function(r){if(r.deleted_at)return;var s=r.scene,c=r.subcategory;if(!s||!c)return;(m[s]=m[s]||[]).indexOf(c)<0&&m[s].push(c);});return m;}
+function refreshSubcat(r){var wrap=$('#subcat-wrap'),sel=$('#e-subcategory');if(!wrap||!sel)return;var scene=$('#e-scene').value,map=subcatMap();var cur=(r&&r.subcategory)||sel.value||'';var list=(map[scene]||[]).slice();if(cur&&list.indexOf(cur)<0)list.unshift(cur);if(!list.length){wrap.hidden=true;sel.innerHTML='<option value="">未选择</option>';return;}wrap.hidden=false;sel.innerHTML='<option value="">未选择</option>'+list.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+'</option>';}).join('');}
 function recordHTML(r){
  const scene=SCENE_MAP[r.scene]||SCENE_MAP.other,rs=returnMeta(r),fees=feeAdjustmentTotal([r]);
  const adjusted=receivedRefundOf(r)>0||fees!==0;
@@ -1994,11 +1996,11 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  
  <div class="field full"><label class="checkbox-row"><input type="checkbox" id="has-discount" ${hasDiscount?'checked':''}>有优惠 <span class="muted">碰一下 / 红包 / 满减等</span></label><div id="discount-section" ${hasDiscount?'':'hidden'} style="margin-top:12px">${f('original_price','优惠前金额',r.original_price,'number','min="0" step="0.01" inputmode="decimal"')}<div id="discount-rows"></div><button type="button" class="btn small soft" id="discount-add" style="margin-top:8px">＋ 一项优惠</button><p id="discount-result" class="hint"></p></div></div>
  ${f('purchase_date','消费日期',r.purchase_date,'date',`max="${today()}" required`)}${f('purchase_time','购买时间（选填）',r.purchase_time||'','time','step="60"')}
- ${sel('scene','生活场景',SCENES.map(s=>[s.id,s.icon+' '+s.label]),r.scene)}${sel('necessity','必要性',NECESSITIES.map(n=>[n.id,n.label]),r.necessity)}<div class="field full"><label class="checkbox-row" style="margin:0"><input type="checkbox" id="e-one-time" ${r.purchase_frequency==='one_time'?'checked':''}>算作一次性支出 <span class="muted">家电、车险这类不常买的</span></label></div>
+ ${sel('scene','生活场景',SCENES.map(s=>[s.id,s.icon+' '+s.label]),r.scene)}${sel('necessity','必要性',NECESSITIES.map(n=>[n.id,n.label]),r.necessity)}<div class="field full"><label class="checkbox-row" style="margin:0"><input type="checkbox" id="e-one-time" ${r.purchase_frequency==='one_time'?'checked':''}>算作一次性支出 <span class="muted">家电、车险这类不常买的</span></label></div><div class="field full" id="subcat-wrap" hidden><label class="field"><span>细分小类</span><select id="e-subcategory" name="subcategory"></select></label></div>
  <p class="hint field full" id="scene-hint" hidden aria-live="polite"></p>
  </div>
  <details class="more" id="more-info"><summary>更多信息 <span class="muted">选填，不影响保存</span></summary><div class="more-body"><div class="form-grid">${sel('alipay_bill_category','支付宝账单归类',ALIPAY_BILL_CATEGORIES.map(x=>[x,x]),r.alipay_bill_category||'支付支出')}${sel('purchase_period','消费时段',PERIODS.map(p=>[p.v,p.l]),r.purchase_period)}</div><p class="hint field full">支付宝账单归类只用于和支付宝账单对账，不影响金额与实际支出。</p>
- <div class="form-grid">${sel('platform','购买平台',PLATFORMS.map(s=>[s,s||'未注明']),r.platform)}${f('shop','店铺',r.shop,'text','maxlength="200"')}${sel('subcategory','细分小类',[['','未选择'],...SUBCATEGORIES.map(s=>[s,s])],SUBCATEGORIES.includes(r.subcategory)?r.subcategory:'')}</div>
+ <div class="form-grid">${sel('platform','购买平台',PLATFORMS.map(s=>[s,s||'未注明']),r.platform)}${f('shop','店铺',r.shop,'text','maxlength="200"')}</div>
  ${specSectionHtml(r)}
  <details class="more inner-more"><summary>评分与回购</summary><div class="more-body"><div class="form-grid">${sel('repurchase','还会再买吗',[['','未评价'],['yes','会回购'],['maybe','再考虑'],['no','不再买']],r.repurchase||'')}${sel('value_score','性价比',[['','未评分'],...[1,2,3,4,5].map(n=>[String(n),'★'.repeat(n)])],r.value_score?String(r.value_score):'')}${sel('quality_score','质量',[['0','未评分'],...[1,2,3,4,5].map(n=>[String(n),n+' 星'])],String(r.quality_score||0))}${sel('experience_score','体验',[['0','未评分'],...[1,2,3,4,5].map(n=>[String(n),n+' 星'])],String(r.experience_score||0))}</div></div></details>
  <label class="field">备注<textarea id="e-note" name="note" maxlength="5000" rows="2">${esc(r.note||'')}</textarea></label>
@@ -2007,7 +2009,7 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  <div class="error" id="editor-error" role="alert"></div></form></div>
  <div class="dialog-foot">${r.id&&!onReturn?'<button class="btn danger" id="delete-record">删除</button><button class="btn" type="button" id="copy-record">复制</button>':''}<button class="btn" id="editor-cancel">取消</button><button class="btn primary" id="save-record">${saveDirect?'确认并保存':onReturn?'确认这笔':'保存记录'}</button></div>`;
  if(!d.open)d.showModal();renderDiscountRows(r.discounts);updatePrevious();updateFuelVisibility();updateReturnVisibility();
- $('#editor-close').onclick=closeEditor;$('#editor-cancel').onclick=closeEditor;d.oncancel=e=>{e.preventDefault();closeEditor()};
+ $('#editor-close').onclick=closeEditor;$('#editor-cancel').onclick=closeEditor;refreshSubcat(r);$('#e-scene').addEventListener('change',function(){refreshSubcat(null)});d.oncancel=e=>{e.preventDefault();closeEditor()};
  $('#record-form').oninput=()=>{editorDirty=true};$('#record-form').onchange=()=>{editorDirty=true};
  $('#e-name').onchange=()=>{const name=$('#e-name').value;const hist=activeRecords('').find(x=>x.name.trim().toLowerCase()===name.trim().toLowerCase()&&x.id!==r.id);if(hist&&!r.id){$('#e-scene').value=hist.scene;$('#e-necessity').value=hist.necessity}else if(!r.id){const s=sceneByText(name);$('#e-scene').value=s;$('#e-necessity').value=SCENE_MAP[s].defaultNecessity}updatePrevious();updateFuelVisibility()};
  $('#e-name').oninput=$('#e-name').onchange;
