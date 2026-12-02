@@ -188,7 +188,11 @@ body.device-phone #record-form .field input,body.device-phone #record-form .fiel
 body.device-phone #record-form input[type="date"],body.device-phone #record-form input[type="time"]{font-size:13px;padding:0 6px;text-align:left;min-width:0;max-width:100%;overflow:hidden;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
 body.device-phone #record-form input[type="date"]::-webkit-date-and-time-value,body.device-phone #record-form input[type="time"]::-webkit-date-and-time-value{text-align:left;font-size:13px;overflow:hidden;margin:0;padding:0}
 body.device-phone #record-form input[type="date"]::-webkit-datetime-edit,body.device-phone #record-form input[type="time"]::-webkit-datetime-edit{padding:0;overflow:hidden;text-align:left}
-body.device-phone #record-form .field:has(input[type="date"]){padding-right:2px}
+body.device-phone #record-form .field:has(input[type="date"]),
+body.device-phone #record-form .field:has(input[type="time"]){position:relative}
+body.device-phone #record-form input[type="date"],body.device-phone #record-form input[type="time"]{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:transparent}
+body.device-phone #record-form input[type="date"]::-webkit-datetime-edit,body.device-phone #record-form input[type="time"]::-webkit-datetime-edit{opacity:0}
+body.device-phone #record-form .dt-echo{position:absolute;left:11px;right:30px;bottom:0;height:42px;display:flex;align-items:center;font-size:14px;color:var(--ink,#2b2d5e);pointer-events:none;overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.device-phone #record-form .checkbox-row{font-size:12.5px;margin:2px 0 0}
 body.device-phone .dialog .dialog-body{padding:16px}
 body.device-phone .toolbar{align-items:flex-end}
@@ -1406,6 +1410,9 @@ function returnMeta(r){
  return null;
 }
 function frequencyTag(r){return '';}
+function fmtDateEcho(v){if(!v)return '选择日期';var p=String(v).split('-');if(p.length<3)return v;return p[0]+'年'+Number(p[1])+'月'+Number(p[2])+'日';}
+function echoPair(id,fmt){var el=document.getElementById(id);if(!el)return;var lab=el.parentNode;if(!lab)return;var sp=lab.querySelector('.dt-echo');if(!sp){sp=document.createElement('span');sp.className='dt-echo';lab.appendChild(sp);}sp.textContent=fmt(el.value);}
+function syncDtEcho(){if(!document.body.classList.contains('device-phone'))return;echoPair('e-purchase_date',fmtDateEcho);echoPair('e-purchase_time',function(v){return v||'未填写';});}
 var SUBCAT_DEFAULTS={clothing:['上衣','外套','裤子','裙装','鞋','内衣袜子','配饰','包'],food:['午饭','晚饭','早餐','外卖','食材'],snacks:['水果','零食','饮料','主食','其他食品'],household:['纸巾','湿巾','清洁用品','收纳','厨房用品'],pet:['猫粮','猫砂','猫条','猫罐头','猫用品'],car:['加油','地铁','公交','停车费','打车','保养'],service:['话费','宽带','快递','理发','维修'],game:['月卡','点券','皮肤'],other:['房租','水电','物业费','医疗']};
 function subcatMap(){var m={};Object.keys(SUBCAT_DEFAULTS).forEach(function(k){m[k]=SUBCAT_DEFAULTS[k].slice();});(db.records||[]).forEach(function(r){if(r.deleted_at)return;var s=r.scene,c=r.subcategory;if(!s||!c)return;m[s]=m[s]||[];if(m[s].indexOf(c)<0)m[s].push(c);});return m;}
 function autoPickSubcat(){var sel=$('#e-subcategory'),nm=$('#e-name');if(!sel||!nm||!sel.options.length)return;var name=nm.value||'';if(!name)return;var best='';[].forEach.call(sel.options,function(o){var t=o.value;if(!t)return;if(name.indexOf(t)>=0&&t.length>best.length)best=t;});if(best)sel.value=best;}
@@ -2020,7 +2027,7 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  <div class="error" id="editor-error" role="alert"></div></form></div>
  <div class="dialog-foot">${r.id&&!onReturn?'<button class="btn danger" id="delete-record">删除</button><button class="btn" type="button" id="copy-record">复制</button>':''}<button class="btn" id="editor-cancel">取消</button><button class="btn primary" id="save-record">${saveDirect?'确认并保存':onReturn?'确认这笔':'保存记录'}</button></div>`;
  if(!d.open)d.showModal();renderDiscountRows(r.discounts);updatePrevious();updateFuelVisibility();updateReturnVisibility();
- $('#editor-close').onclick=closeEditor;$('#editor-cancel').onclick=closeEditor;refreshSubcat(r);$('#e-scene').addEventListener('change',function(){refreshSubcat(null)});$('#e-name').addEventListener('input',function(){if(!$('#e-subcategory').value)autoPickSubcat();});d.oncancel=e=>{e.preventDefault();closeEditor()};
+ $('#editor-close').onclick=closeEditor;$('#editor-cancel').onclick=closeEditor;refreshSubcat(r);$('#e-scene').addEventListener('change',function(){refreshSubcat(null)});syncDtEcho();['e-purchase_date','e-purchase_time'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener('input',syncDtEcho);el.addEventListener('change',syncDtEcho);}});$('#e-name').addEventListener('input',function(){if(!$('#e-subcategory').value)autoPickSubcat();});d.oncancel=e=>{e.preventDefault();closeEditor()};
  $('#record-form').oninput=()=>{editorDirty=true};$('#record-form').onchange=()=>{editorDirty=true};
  $('#e-name').onchange=()=>{const name=$('#e-name').value;const hist=activeRecords('').find(x=>x.name.trim().toLowerCase()===name.trim().toLowerCase()&&x.id!==r.id);if(hist&&!r.id){$('#e-scene').value=hist.scene;$('#e-necessity').value=hist.necessity}else if(!r.id){const s=sceneByText(name);$('#e-scene').value=s;$('#e-necessity').value=SCENE_MAP[s].defaultNecessity}updatePrevious();updateFuelVisibility()};
  $('#e-name').oninput=$('#e-name').onchange;
