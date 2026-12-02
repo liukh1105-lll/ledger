@@ -1577,7 +1577,9 @@ const PRICE_PRODUCTS=[
  {id:'tissue',name:'纸巾-丝飘20包84抽',short:'丝飘纸巾 20包84抽',chip:'纸巾',icon:'🧻',kind:'纸巾'},
  {id:'wipes',name:'湿巾-植护7包80抽',short:'植护湿巾 7包80抽',chip:'湿巾',icon:'💧',kind:'湿巾'},
  {id:'ai_api',name:'AI 服务',short:'大肥鱼的 API',chip:'API',icon:'🐟',kind:'AI',
-  matches:['API','api','GPT','gpt','Claude','OpenAI','openai','DeepSeek','deepseek','ChatGPT','Token','token','大模型','大肥鱼']}
+  matches:['API','api','GPT','gpt','Claude','OpenAI','openai','DeepSeek','deepseek','ChatGPT','Token','token','大模型','大肥鱼']},
+  {id:'water',name:'桶装水',short:'桶装水（各品牌合并）',chip:'水',icon:'🫗',kind:'桶装水',
+   matches:['桶装水','饮用水'],excludes:['怡宝','2瓶','水果','汽水','水杨酸']}
 ];
 const SUB_WORDS=['月卡','会员','话费','订阅','包月','年费','续费','宽带','网费','流量'];
 function isSubscriptionRecord(r){
@@ -1616,11 +1618,13 @@ function priceMatch(r,p){
  if(p.matches&&p.matches.length){
   if(!p.matches.some(w=>n.indexOf(w)>=0))return false;
   if(p.exclude&&n.indexOf(p.exclude)>=0)return false;
+  if(p.excludes&&p.excludes.some(w=>n.indexOf(w)>=0))return false;
   return true;
  }
  if(p.match){
   if(n.indexOf(p.match)<0)return false;
   if(p.exclude&&n.indexOf(p.exclude)>=0)return false;
+  if(p.excludes&&p.excludes.some(w=>n.indexOf(w)>=0))return false;
   return true;
  }
  return n===p.name;
