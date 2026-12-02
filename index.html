@@ -182,12 +182,12 @@ body.device-phone .filter-extra{display:none}
 body.device-phone .filters.show-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 body.device-phone .filters.show-extra .filter-toggle{grid-column:1/-1;height:38px;margin-top:-2px}
 body.device-phone .filters.show-extra .filter-extra{display:contents}
-body.device-phone #record-form .form-grid{gap:11px 9px}
-body.device-phone #record-form .field>span{font-size:11.5px}
-body.device-phone #record-form .field:has(>input[type="date"]),
-body.device-phone #record-form .field:has(>input[type="time"]){grid-column:1/-1}
-body.device-phone #record-form .field input,body.device-phone #record-form .field select{height:44px;font-size:15px}
-body.device-phone #record-form .checkbox-row{font-size:13px;margin:6px 0 0}
+body.device-phone #record-form .form-grid{gap:9px 8px}
+body.device-phone #record-form .field>span{font-size:11px;letter-spacing:-.1px}
+body.device-phone #record-form .field:has(>input[type="date"]){grid-column:1/-1}
+body.device-phone #record-form .field input,body.device-phone #record-form .field select{height:42px;font-size:15px;padding:0 10px;margin-top:5px}
+body.device-phone #record-form .checkbox-row{font-size:12.5px;margin:2px 0 0}
+body.device-phone .dialog .dialog-body{padding:16px}
 body.device-phone .toolbar{align-items:flex-end}
 body.device-phone .toolbar .field{font-size:0;gap:0}
 body.device-phone .toolbar .field input,body.device-phone .toolbar .field select{font-size:15px;height:46px}
@@ -2003,11 +2003,11 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  ${sel('payment_method','支付方式',[["","未注明"],...PAYMENTS],r.payment_method)}
  
  <div class="field full"><label class="checkbox-row"><input type="checkbox" id="has-discount" ${hasDiscount?'checked':''}>有优惠 <span class="muted">碰一下 / 红包 / 满减等</span></label><div id="discount-section" ${hasDiscount?'':'hidden'} style="margin-top:12px">${f('original_price','优惠前金额',r.original_price,'number','min="0" step="0.01" inputmode="decimal"')}<div id="discount-rows"></div><button type="button" class="btn small soft" id="discount-add" style="margin-top:8px">＋ 一项优惠</button><p id="discount-result" class="hint"></p></div></div>
- ${f('purchase_date','消费日期',r.purchase_date,'date',`max="${today()}" required`)}${f('purchase_time','购买时间（选填）',r.purchase_time||'','time','step="60"')}
+ ${f('purchase_date','消费日期',r.purchase_date,'date',`max="${today()}" required`)}
  ${sel('scene','生活场景',SCENES.map(s=>[s.id,s.icon+' '+s.label]),r.scene)}${sel('necessity','必要性',NECESSITIES.map(n=>[n.id,n.label]),r.necessity)}<div class="field full"><label class="checkbox-row" style="margin:0"><input type="checkbox" id="e-one-time" ${r.purchase_frequency==='one_time'?'checked':''}>算作一次性支出 <span class="muted">家电、车险这类不常买的</span></label></div><div class="field full" id="subcat-wrap" hidden><label class="field"><span>细分小类</span><select id="e-subcategory" name="subcategory"></select></label></div>
  <p class="hint field full" id="scene-hint" hidden aria-live="polite"></p>
  </div>
- <details class="more" id="more-info"><summary>更多信息 <span class="muted">选填，不影响保存</span></summary><div class="more-body"><div class="form-grid">${sel('alipay_bill_category','支付宝账单归类',ALIPAY_BILL_CATEGORIES.map(x=>[x,x]),r.alipay_bill_category||'支付支出')}${sel('purchase_period','消费时段',PERIODS.map(p=>[p.v,p.l]),r.purchase_period)}</div><p class="hint field full">支付宝账单归类只用于和支付宝账单对账，不影响金额与实际支出。</p>
+ <details class="more" id="more-info"><summary>更多信息 <span class="muted">选填，不影响保存</span></summary><div class="more-body"><div class="form-grid">${sel('alipay_bill_category','支付宝账单归类',ALIPAY_BILL_CATEGORIES.map(x=>[x,x]),r.alipay_bill_category||'支付支出')}${sel('purchase_period','消费时段',PERIODS.map(p=>[p.v,p.l]),r.purchase_period)}${f('purchase_time','购买时间（选填）',r.purchase_time||'','time','step="60"')}</div><p class="hint field full">支付宝账单归类只用于和支付宝账单对账，不影响金额与实际支出。</p>
  <div class="form-grid">${sel('platform','购买平台',PLATFORMS.map(s=>[s,s||'未注明']),r.platform)}${f('shop','店铺',r.shop,'text','maxlength="200"')}</div>
  ${specSectionHtml(r)}
  <details class="more inner-more"><summary>评分与回购</summary><div class="more-body"><div class="form-grid">${sel('repurchase','还会再买吗',[['','未评价'],['yes','会回购'],['maybe','再考虑'],['no','不再买']],r.repurchase||'')}${sel('value_score','性价比',[['','未评分'],...[1,2,3,4,5].map(n=>[String(n),'★'.repeat(n)])],r.value_score?String(r.value_score):'')}${sel('quality_score','质量',[['0','未评分'],...[1,2,3,4,5].map(n=>[String(n),n+' 星'])],String(r.quality_score||0))}${sel('experience_score','体验',[['0','未评分'],...[1,2,3,4,5].map(n=>[String(n),n+' 星'])],String(r.experience_score||0))}</div></div></details>
