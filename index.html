@@ -1397,7 +1397,8 @@ function returnMeta(r){
  return null;
 }
 function frequencyTag(r){return '';}
-function subcatMap(){var m={};(db.records||[]).forEach(function(r){if(r.deleted_at)return;var s=r.scene,c=r.subcategory;if(!s||!c)return;(m[s]=m[s]||[]).indexOf(c)<0&&m[s].push(c);});return m;}
+var SUBCAT_DEFAULTS={clothing:['上衣','外套','裤子','裙装','鞋','内衣袜子','配饰','包'],food:['午饭','晚饭','早餐','外卖','食材'],snacks:['水果','零食','饮料','主食','其他食品'],household:['纸巾','湿巾','清洁用品','收纳','厨房用品'],pet:['猫粮','猫砂','猫条','猫罐头','猫用品'],car:['加油','地铁','公交','停车费','打车','保养'],service:['话费','宽带','快递','理发','维修'],game:['月卡','点券','皮肤'],other:['房租','水电','物业费','医疗']};
+function subcatMap(){var m={};Object.keys(SUBCAT_DEFAULTS).forEach(function(k){m[k]=SUBCAT_DEFAULTS[k].slice();});(db.records||[]).forEach(function(r){if(r.deleted_at)return;var s=r.scene,c=r.subcategory;if(!s||!c)return;m[s]=m[s]||[];if(m[s].indexOf(c)<0)m[s].push(c);});return m;}
 function refreshSubcat(r){var wrap=$('#subcat-wrap'),sel=$('#e-subcategory');if(!wrap||!sel)return;var scene=$('#e-scene').value,map=subcatMap();var cur=(r&&r.subcategory)||sel.value||'';var list=(map[scene]||[]).slice();if(cur&&list.indexOf(cur)<0)list.unshift(cur);if(!list.length){wrap.hidden=true;sel.innerHTML='<option value="">未选择</option>';return;}wrap.hidden=false;sel.innerHTML='<option value="">未选择</option>'+list.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+'</option>';}).join('');}
 function recordHTML(r){
  const scene=SCENE_MAP[r.scene]||SCENE_MAP.other,rs=returnMeta(r),fees=feeAdjustmentTotal([r]);
