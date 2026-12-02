@@ -2000,7 +2000,7 @@ function openEditor(record=null,onReturn=null,saveDirect=false){
  ${sel('scene','生活场景',SCENES.map(s=>[s.id,s.icon+' '+s.label]),r.scene)}${sel('necessity','必要性',NECESSITIES.map(n=>[n.id,n.label]),r.necessity)}
  <p class="hint field full" id="scene-hint" hidden aria-live="polite"></p>
  </div>
- <details class="more" id="more-info"><summary>更多信息 <span class="muted">选填，不影响保存</span></summary><div class="more-body"><div class="form-grid">${sel('alipay_bill_category','支付宝账单归类',ALIPAY_BILL_CATEGORIES.map(x=>[x,x]),r.alipay_bill_category||'支付支出')}${sel('purchase_period','消费时段',PERIODS.map(p=>[p.v,p.l]),r.purchase_period)}${sel('purchase_frequency','购买频率',PURCHASE_FREQUENCIES.map(n=>[n.id,n.label]),r.purchase_frequency||'')}</div><p class="hint field full">支付宝账单归类只用于和支付宝账单对账，不影响金额与实际支出。</p>
+ <details class="more" id="more-info"><summary>更多信息 <span class="muted">选填，不影响保存</span></summary><div class="more-body"><div class="form-grid">${sel('alipay_bill_category','支付宝账单归类',ALIPAY_BILL_CATEGORIES.map(x=>[x,x]),r.alipay_bill_category||'支付支出')}${sel('purchase_period','消费时段',PERIODS.map(p=>[p.v,p.l]),r.purchase_period)}</div><label class="checkbox-row" style="margin:0"><input type="checkbox" id="e-one-time" ${r.purchase_frequency==='one_time'?'checked':''}>算作一次性支出 <span class="muted">家电、车险这类不常买的</span></label><p class="hint field full">支付宝账单归类只用于和支付宝账单对账，不影响金额与实际支出。</p>
  <div class="form-grid">${sel('platform','购买平台',PLATFORMS.map(s=>[s,s||'未注明']),r.platform)}${f('shop','店铺',r.shop,'text','maxlength="200"')}${sel('subcategory','细分小类',[['','未选择'],...SUBCATEGORIES.map(s=>[s,s])],SUBCATEGORIES.includes(r.subcategory)?r.subcategory:'')}</div>
  ${specSectionHtml(r)}
  <details class="more inner-more"><summary>评分与回购</summary><div class="more-body"><div class="form-grid">${sel('repurchase','还会再买吗',[['','未评价'],['yes','会回购'],['maybe','再考虑'],['no','不再买']],r.repurchase||'')}${sel('value_score','性价比',[['','未评分'],...[1,2,3,4,5].map(n=>[String(n),'★'.repeat(n)])],r.value_score?String(r.value_score):'')}${sel('quality_score','质量',[['0','未评分'],...[1,2,3,4,5].map(n=>[String(n),n+' 星'])],String(r.quality_score||0))}${sel('experience_score','体验',[['0','未评分'],...[1,2,3,4,5].map(n=>[String(n),n+' 星'])],String(r.experience_score||0))}</div></div></details>
@@ -2072,6 +2072,7 @@ async function saveEditor(){
   if(editorCopySource&&copyGuardMsg().blocked)throw new Error('复制出来的记录，请先修改消费日期或购买时间');
   if(obj.price==='')throw new Error('请填写实付金额');
   obj.is_fuel=$('#e-is_fuel').checked;
+  obj.purchase_frequency=$('#e-one-time').checked?'one_time':'';
   obj.refund=optNum(obj.refund)||0;
   obj.expected_refund=obj.refund_status==='pending'?optNum(obj.expected_refund):null;
   // 退货状态不清空任何历史费用；到账金额由用户填写并由 normalizeRecord 校验。
