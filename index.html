@@ -1054,7 +1054,7 @@ function refundStatusOf(r){return r.refund_status||((Number(r.refund)||0)>0?'rec
 function pendingRefundCount(list){return list.filter(r=>refundStatusOf(r)==='pending').length}
 const PLATFORMS=['','淘宝','天猫','京东','拼多多','抖音','美团','外卖','线下','其他','支付宝','淘宝闪购','App Store','抖音生活服务','抖音电商','盒马'];
 const DISCOUNT_TYPES=['碰一下','红包','满减','优惠券','商家减免','其他','工作日到店支付立减券','支付宝随机立减','现金抵价券','碰一下优惠','碰一下立减','碰友日立减','红包优惠'];
-const UNITS=['','包','件','瓶','盒','袋','L','ml','g','kg','个','支','片','枚','抽','次'];
+const UNITS=['','包','件','瓶','盒','袋','桶','罐','箱','提','卷','张','套','条','根','双','对','份','杯','碗','板','个','支','片','枚','抽','次','升','毫升','克','千克','斤','两','L','ml','g','kg'];
 const freshDB=()=>({schema_version:3,records:[],created_at:iso(),last_backup_at:null});
 let db=freshDB();
 let state={view:'home',q:'',scene:'',necessity:'',refund:'',month:monthOf(today()),costMonth:monthOf(today()),costType:'basic',priceProduct:'cat_food',priceRange:'6',refundCenterFilter:'pending',editor:null,editingId:null,batch:[],batchText:''};
