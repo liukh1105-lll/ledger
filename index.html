@@ -2299,6 +2299,137 @@ document.addEventListener('change', function (e) {
   }
 });
 </script>
+
+<script id="parser-boost">
+(function(){
+  if(typeof parseSentence!=='function')return;
+  var BASE=parseSentence;
+
+  // 场景词典：命中顺序自上而下，先具体后笼统
+  var RULES=[
+    ['game',/原神|崩坏|星穹铁道|绝区零|王者荣耀|和平精英|明日方舟|鸣潮|永劫|steam|Steam|epic|月卡|大月卡|小月卡|创世结晶|空月祝福|珍珠纪行|战令|点券|抽卡|游戏|通行证|皮肤/],
+    ['pet',/猫砂|猫粮|狗粮|猫条|罐头|冻干|驱虫|疫苗|猫爬架|猫窝|猫抓板|宠物|猫|狗/],
+    ['car',/汽油|柴油|加油|燃油宝|停车|打车|滴滴|网约车|地铁|公交|交通卡|一卡通|乘车码|车险|交强险|年检|保养|洗车|高速|ETC|共享单车|单车月卡|油费/],
+    ['food',/早饭|早餐|午饭|午餐|晚饭|晚餐|夜宵|宵夜|外卖|食堂|餐饮|火锅|烧烤|麻辣烫|快餐|面馆|米粉|螺蛳粉|包子|饺子|聚餐|吃饭|买菜|菜市场|生鲜|超市|饭|菜|餐/],
+    ['clothing',/衣|裤|裙|鞋|袜|帽|外套|羽绒|卫衣|衬衫|T恤|内衣|文胸|睡衣|围巾|手套|配饰|眼镜|墨镜|背包|服饰|服装/],
+    ['snacks',/零食|饼干|薯片|坚果|巧克力|糖果|速食|饮料|饮品|可乐|雪碧|矿泉水|怡宝|农夫山泉|纯净水|桶装水|饮用水|瓶装水|水果|香蕉|苹果|牛奶|酸奶|咖啡|奶茶|面包|蛋糕|雪糕|冰淇淋|鸡蛋|蔬菜|土豆|番茄|食材|大米|食用油|生抽|酱油/],
+    ['household',/纸巾|抽纸|卷纸|湿巾|洗衣液|洗衣粉|柔顺剂|洗发|护发|沐浴|牙膏|牙刷|洗面奶|护肤|面膜|防晒|清洁剂|消毒|垃圾袋|收纳|衣架|床单|被套|枕头|毛巾|浴巾|锅|碗|盘子|餐具|保鲜膜|灯泡|电池|插座|日用|家居/],
+    ['service',/话费|流量|宽带|网费|快递|运费|邮费|理发|美发|洗牙|补牙|体检|挂号|门诊|药费|买药|药店|医院|维修|干洗|打印|复印|搬家|保洁|课程|学费|健身|理发|订阅|会员|年费/],
+    ['other',/房租|租金|水电|电费|水费|燃气|物业|取暖|车费|礼金|红包礼|捐赠|税费|保险|押金|罚款/]
+  ];
+  window.sceneByText=function(name,category){
+    var s=String(name||'')+' '+String(category||'');
+    window.__sceneHit=false;
+    function hit(v){window.__sceneHit=true;return v;}
+    if(/体检|挂号|门诊|医院|药房|药店|买药|药费|医保|洗牙|补牙|诊所|维生素|剪发|剪头|烫发|染发/.test(s))return hit('service');
+    if(/桶装水|饮用水|瓶装水|饮水机|送水/.test(s))return hit('snacks');
+    if(/水(?!果|电费|费|杨酸|香水|平)/.test(s))return hit('snacks');
+    if(/洗衣液|洗衣粉|洗面奶|沐浴|洗发|牙膏|纸巾|湿巾|拖鞋|毛巾|衣架|收纳/.test(s))return hit('household');
+    window.__sceneHit=false;
+    for(var i=0;i<RULES.length;i++){ if(RULES[i][1].test(s)){ window.__sceneHit=true; return RULES[i][0]; } }
+    return 'other';  };
+
+  // 小类：先按名称包含匹配（取最长），再按场景默认
+  var SUB_DEF={
+    food:['午饭','晚饭','早饭','外卖','食材','食堂','聚餐','火锅','麻辣烫','烧烤'],
+    pet:['猫粮','猫砂','猫条','猫罐头','猫用品'],
+    car:['加油','地铁','公交','停车费','打车','滴滴','网约车','保养','车险'],
+    clothing:['上衣','外套','裤子','裙装','鞋','内衣袜子','配饰','包'],
+    snacks:['水果','零食','饮料','主食','其他食品','牛奶','咖啡','奶茶','鸡蛋','蔬菜','饮用水','桶装水','可乐'],
+    household:['纸巾','湿巾','清洁用品','收纳','厨房用品','洗护','洗面奶','护肤'],
+    game:['月卡','点券','皮肤'],
+    service:['话费','宽带','快递','理发','维修','医疗','订阅','打印','药店'],
+    other:['房租','水电','物业费','医疗']
+  };
+  function pickSub(name,scene){
+    var best='',bestLen=0;
+    Object.keys(SUB_DEF).forEach(function(sc){
+      SUB_DEF[sc].forEach(function(w){
+        if(name.indexOf(w)>=0&&w.length>bestLen){best=w;bestLen=w.length;}
+      });
+    });
+    if(best)return best;
+    var list=SUB_DEF[scene]||[];
+    for(var i=0;i<list.length;i++){ if(name.indexOf(list[i])>=0)return list[i]; }
+    return '';
+  }
+
+  // 规格单位补充（原解析器只认 包/件/瓶/盒/袋/个/支/片/枚 与 kg/g/ml/L）
+  var UNIT_RE=/(\d+(?:\.\d+)?|[一两二三四五六七八九十])\s*(斤|两|桶|罐|箱|提|卷|张|套|条|根|双|对|份|杯|碗|板)(?![人位天年月日])/;
+  var UNIT_PRICE_RE=/(\d+(?:\.\d+)?)\s*(?:元|块)?\s*(?:\/|每|一)\s*(升|L|斤|千克|kg|克|g|毫升|ml)/;
+  var ONE_TIME_RE=/车险|交强险|年检|年费|体检|家电|家具|电脑|笔记本|显示器|手机|平板|装修|押金|罚金|学费|机票|酒店/;
+  var CN={'一':1,'两':2,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+  var PLAT_WORDS=/拼多多|淘宝|天猫|京东|抖音|快手|美团|饿了么|菜鸟驿站|菜鸟|顺丰|闲鱼|小红书|盒马|山姆|沃尔玛|永辉|药店|超市/g;
+
+  // 名称去噪
+  var NOISE=[/一共|总共|合计|总计|大概|大约|差不多|左右|然后|顺便说|顺便|记一笔|帮我记|记下/g,
+             /(和|跟|与)(同事|朋友|同学|家人|爸妈|室友|对象|我)?/g,
+             /请客|AA制|AA|平摊|均摊/g,
+             /^买(了|的)?|^去(买|吃|充|交|缴)?|^充(值)?|^交(了)?|^点(了|份)?|^份/,
+             /^吃(?=[火面烧米粉饺包])/,
+             /^(人的|个人的)/,
+             /的$/];
+
+  parseSentence=function(raw){
+    var rec=BASE(raw);
+    try{
+      var txt=String(raw||'');
+      // 1) 先补规格：优先「8.2一升」这种单价写法
+      var up=txt.match(UNIT_PRICE_RE);
+      if(up&&rec.price>0){
+        var uv=Number(up[1]);
+        if(uv>0&&uv<rec.price){
+          rec.spec_amount=Math.round(rec.price/uv*100)/100;
+          rec.spec_unit=up[2];
+        }
+      }
+      if(!rec.spec_amount){
+        var m=txt.match(UNIT_RE);
+        if(m){
+          var n=CN[m[1]]||Number(m[1]);
+          if(n>0&&n<10000){rec.spec_amount=n;rec.spec_unit=m[2];}
+        }
+      }
+      // 2) 名称去噪（先去平台/数量/口语词，再判定场景与小类）
+      if(/[个位]\s*人/.test(txt)&&rec.spec_unit==='个'){rec.spec_amount=null;rec.spec_unit='';}
+      var nm=String(rec.name||'');
+      nm=nm.replace(PLAT_WORDS,'');
+      nm=nm.replace(/(\d+(?:\.\d+)?|[一两二三四五六七八九十])\s*(斤|两|桶|罐|箱|提|卷|张|套|条|根|双|对|份|杯|碗|板|瓶|盒|袋|包|个|支|片|枚)(?![人位天])/g,'');
+      NOISE.forEach(function(re){nm=nm.replace(re,'');});
+      nm=nm.replace(/^[份个]/,'').replace(/\s+/g,'').trim();
+      if(nm.length<2){
+        // 兜底：从原句里抠掉数字/日期/支付词后的中文
+        var fb=txt.replace(/[\d.]+/g,' ')
+          .replace(/今天|昨天|前天|上午|下午|中午|晚上|凌晨|早上|昨晚|今早/g,' ')
+          .replace(/支付宝|微信|现金|银行卡|信用卡|花呗|白条/g,' ')
+          .replace(PLAT_WORDS,' ')
+          .replace(/[，,。;；、\/|｜]/g,' ')
+          .replace(/\s+/g,'').trim();
+        if(fb.length>=1){
+          fb=fb.replace(/(\d+(?:\.\d+)?|[一两二三四五六七八九十])\s*(斤|两|桶|罐|箱|提|卷|张|套|条|根|双|对|份|杯|碗|板|瓶|盒|袋|包|个|支|片|枚)(?![人位天])/g,'');
+          NOISE.forEach(function(re){fb=fb.replace(re,'');});
+          fb=fb.replace(/^[点份]|^[和跟与]|的$/g,'').trim();
+          if(fb.length>=1)nm=fb.slice(0,10);
+        }
+      }
+      if(nm.length>=1&&nm!=='待确认')rec.name=nm;
+      // 3) 场景 / 必要性
+      var scene=window.sceneByText(rec.name);
+      if(scene!=='other'||rec.scene==='other')rec.scene=scene;
+      rec.necessity=(window.SCENE_MAP&&SCENE_MAP[scene])?SCENE_MAP[scene].defaultNecessity:rec.necessity;
+      // 4) 小类
+      if(!rec.subcategory)rec.subcategory=pickSub(rec.name,rec.scene);
+      // 5) 一次性
+      if(ONE_TIME_RE.test(rec.name+txt))rec.purchase_frequency='one_time';
+      // 6) 场景已确定时清掉「未确定生活场景」告警
+      if((window.__sceneHit||scene!=='other')&&Array.isArray(rec.warnings)){
+        rec.warnings=rec.warnings.filter(function(w){return String(w).indexOf('未确定生活场景')<0;});
+      }
+    }catch(e){}
+    return rec;
+  };
+})();
+</script>
 </body>
 
 </html>
