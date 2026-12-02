@@ -182,6 +182,12 @@ body.device-phone .filter-extra{display:none}
 body.device-phone .filters.show-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 body.device-phone .filters.show-extra .filter-toggle{grid-column:1/-1;height:38px;margin-top:-2px}
 body.device-phone .filters.show-extra .filter-extra{display:contents}
+body.device-phone #record-form .form-grid{gap:11px 9px}
+body.device-phone #record-form .field>span{font-size:11.5px}
+body.device-phone #record-form .field:has(>input[type="date"]),
+body.device-phone #record-form .field:has(>input[type="time"]){grid-column:1/-1}
+body.device-phone #record-form .field input,body.device-phone #record-form .field select{height:44px;font-size:15px}
+body.device-phone #record-form .checkbox-row{font-size:13px;margin:6px 0 0}
 body.device-phone .toolbar{align-items:flex-end}
 body.device-phone .toolbar .field{font-size:0;gap:0}
 body.device-phone .toolbar .field input,body.device-phone .toolbar .field select{font-size:15px;height:46px}
