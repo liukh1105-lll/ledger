@@ -153,6 +153,29 @@ body.device-phone .price-product small{display:none}
   body.device-phone .cost-mini b{font-size:17px;line-height:1.2}
   body.device-phone .cost-mini small{font-size:10.5px;line-height:1.35;opacity:.75}
 }
+
+/* 月度预算 */
+.budget-card{margin:14px 0 0}
+.budget-card .panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.budget-row{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.budget-row:first-of-type{border-top:0}
+.budget-name{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.budget-bar{height:8px;border-radius:99px;background:#eef0f8;overflow:hidden}
+.budget-bar i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .3s}
+.budget-row.near .budget-bar i{background:#e0a33a}
+.budget-row.over .budget-bar i{background:var(--bad)}
+.budget-row b{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.budget-row.over b{color:var(--bad)}
+.budget-row.near b{color:var(--warn)}
+.budget-row b small{font-weight:400;color:var(--muted);font-size:11.5px}
+.budget-cap{font-weight:400;color:var(--muted);font-size:11px;margin-left:1px;white-space:nowrap}
+.breakdown-row b{white-space:nowrap}
+body.device-phone .breakdown-row b{font-size:12.5px}
+body.device-phone .budget-cap{font-size:10px}
+body.device-phone .budget-row{grid-template-columns:78px minmax(0,1fr) auto;gap:8px}
+body.device-phone .budget-name{font-size:12.5px}
+.budget-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
+body.device-phone .budget-form{grid-template-columns:1fr 1fr}
 body.device-phone .dialog-foot .btn{min-width:0}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .name-matches{display:flex;flex-direction:column;gap:8px;margin-top:4px}
@@ -1055,7 +1078,7 @@ function pendingRefundCount(list){return list.filter(r=>refundStatusOf(r)==='pen
 const PLATFORMS=['','淘宝','天猫','京东','拼多多','抖音','美团','外卖','线下','其他','支付宝','淘宝闪购','App Store','抖音生活服务','抖音电商','盒马'];
 const DISCOUNT_TYPES=['碰一下','红包','满减','优惠券','商家减免','其他','工作日到店支付立减券','支付宝随机立减','现金抵价券','碰一下优惠','碰一下立减','碰友日立减','红包优惠'];
 const UNITS=['','包','件','瓶','盒','袋','桶','罐','箱','提','卷','张','套','条','根','双','对','份','杯','碗','板','个','支','片','枚','抽','次','升','毫升','克','千克','斤','两','L','ml','g','kg'];
-const freshDB=()=>({schema_version:3,records:[],created_at:iso(),last_backup_at:null});
+const freshDB=()=>({schema_version:3,records:[],created_at:iso(),last_backup_at:null,budgets:{}});
 let db=freshDB();
 let state={view:'home',q:'',scene:'',necessity:'',refund:'',month:monthOf(today()),costMonth:monthOf(today()),costType:'basic',priceProduct:'cat_food',priceRange:'6',refundCenterFilter:'pending',editor:null,editingId:null,batch:[],batchText:''};
 const KV={db:null,
@@ -1440,7 +1463,7 @@ function necessityHTML(list){
 function homeHero(list){
  const todayList=activeRecords('').filter(r=>r.purchase_date===today()),saved=round2(list.reduce((s,r)=>s+discountTotal(r),0));
  const dateText=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'}),amount=money(actualTotal(list)),fees=feeAdjustmentTotal(list);
- return `<section class="hero" aria-label="本月实际支出总览"><div class="hero-topline"><span>本月实际支出</span><time datetime="${today()}">${dateText}</time></div><div class="hero-main"><strong class="hero-amount${amount.length>12?' amount-long':''}">${amount}</strong><div class="hero-stats"><div><small>今日实际</small><b>${money(actualTotal(todayList))}</b></div><div><small>本月消费</small><b>${money(spentTotal(list))}</b></div><div><small>已到账退款</small><b>${money(refundedTotal(list))}</b></div></div></div><p class="hero-extra">本月 ${list.length} 笔 · 优惠 ${money(saved)}${fees!==0?` · 附加费用净额 ${money(fees)}`:''}</p><p class="hero-alipay"><span>支付宝对账</span><em>支付支出<b>${money(round2(list.filter(r=>r.alipay_bill_category!=='提现流水').reduce((s,r)=>s+actualOf(r),0)))}</b></em><em>提现流水<b>${money(round2(list.filter(r=>r.alipay_bill_category==='提现流水').reduce((s,r)=>s+actualOf(r),0)))}</b></em></p></section><p class="backup-note">只扣已到账商品退款，另计运费与保费、扣除运费报销；${REFUND_DATE_NOTE}</p>`;
+ return `<section class="hero" aria-label="本月实际支出总览"><div class="hero-topline"><span>本月实际支出</span><time datetime="${today()}">${dateText}</time></div><div class="hero-main"><strong class="hero-amount${amount.length>12?' amount-long':''}">${amount}</strong><div class="hero-stats"><div><small>今日实际</small><b>${money(actualTotal(todayList))}</b></div><div><small>本月消费</small><b>${money(spentTotal(list))}</b></div><div><small>已到账退款</small><b>${money(refundedTotal(list))}</b></div></div></div><p class="hero-extra">本月 ${list.length} 笔 · 优惠 ${money(saved)}${fees!==0?` · 附加费用净额 ${money(fees)}`:''}</p><p class="hero-alipay"><span>支付宝对账</span><em>支付支出<b>${money(round2(list.filter(r=>r.alipay_bill_category!=='提现流水').reduce((s,r)=>s+actualOf(r),0)))}</b></em><em>提现流水<b>${money(round2(list.filter(r=>r.alipay_bill_category==='提现流水').reduce((s,r)=>s+actualOf(r),0)))}</b></em></p></section>${budgetCard(list)}<p class="backup-note">只扣已到账商品退款，另计运费与保费、扣除运费报销；${REFUND_DATE_NOTE}</p>`;
 }
 function mixPanel(list){
  const total=actualTotal(list),rows=NECESSITIES.map(n=>({...n,value:actualTotal(list.filter(r=>r.necessity===n.id))})),negative=rows.some(n=>n.value<0),canRatio=total>0&&!negative;
@@ -1841,7 +1864,7 @@ function alipaySplitHtml(list){const pay=list.filter(r=>r.alipay_bill_category!=
  <div class="kpi-grid"><div class="card kpi"><span>${esc(scope)}</span><b>${money(spentTotal(list))}</b></div><div class="card kpi"><span>已到账商品退款</span><b>${money(refundedTotal(list))}</b></div><div class="card kpi emphasis"><span>实际支出</span><b>${money(actualTotal(list))}</b></div><div class="card kpi"><span>优惠合计</span><b>${money(list.reduce((s,r)=>s+discountTotal(r),0))}</b></div><div class="card kpi"><span>消费笔数</span><b>${list.length}</b></div><div class="card kpi"><span>单笔实际均值</span><b>${list.length?money(actualTotal(list)/list.length):'—'}</b></div></div>
  <p class="muted day-scope">实际支出 = 消费实付 − 已到账商品退款 + 退货运费 + 运费险保费 − 已报销运费。本范围附加费用净额 ${money(feeAdjustmentTotal(list))}；预计退款不扣减。${REFUND_DATE_NOTE}</p>
  <div class="home-grid"><section class="card"><div class="section-title" style="margin-top:0"><h2>每天实际花多少</h2></div>${dailyChartHTML(days)}</section><section class="card"><div class="section-title" style="margin-top:0"><h2>必要性分布</h2></div>${necessityHTML(list)}</section></div>
- <div class="section-title"><h2>场景分布</h2><small>按实际支出</small></div><section class="card stack">${negative?'<p class="hint">含负净额，仅显示金额，不画比例条。</p>':''}${groups.length?groups.map(g=>`<div class="breakdown-row"><span>${SCENE_MAP[g.id]?.icon} ${SCENE_MAP[g.id]?.label}</span>${negative?'<span></span>':`<div class="bar"><i style="width:${Math.max(0,g.value/max*100)}%"></i></div>`}<b>${money(g.value)}</b></div>`).join(''):'<p class="muted">暂无数据</p>'}</section>
+ <div class="section-title"><h2>场景分布</h2><small>按实际支出</small></div><section class="card stack">${negative?'<p class="hint">含负净额，仅显示金额，不画比例条。</p>':''}${groups.length?groups.map(g=>`<div class="breakdown-row"><span>${SCENE_MAP[g.id]?.icon} ${SCENE_MAP[g.id]?.label}</span>${negative?'<span></span>':`<div class="bar"><i style="width:${Math.max(0,g.value/max*100)}%"></i></div>`}<b>${money(g.value)}${budgetNote(g.id)}</b></div>`).join(''):'<p class="muted">暂无数据</p>'}</section>
  ${alipaySplitHtml(list)}<div class="section-title"><h2>按天与时段</h2><small>点击日期查看明细</small></div><div class="record-list">${[...days].reverse().map(d=>{const ls=list.filter(r=>r.purchase_date===d.id);return `<details class="card daily-detail"><summary style="cursor:pointer;display:flex;justify-content:space-between"><strong>${d.id}</strong><b>${money(d.value)}</b></summary><div class="stack" style="margin-top:14px">${['凌晨','上午','下午','晚上',''].map(p=>{const a=ls.filter(r=>r.purchase_period===p);return a.length?`<div><div class="section-title" style="margin:8px 0"><span class="tag">${p||'未注明'}</span><b>${money(actualTotal(a))}</b></div>${a.map(recordHTML).join('')}</div>`:''}).join('')}</div></details>`}).join('')}</div>`;
 }
 function renderSettings(){return `<div class="settings-grid"><section class="card"><h2>云端连接</h2><p class="muted" id="cloud-info" style="margin-top:10px;line-height:1.9">正在读取…</p><div class="setting-actions"><button id="cloud-refresh" class="btn">立即重新同步</button><button id="cloud-reconfig" class="btn">重新配置连接</button><button id="cloud-logout" class="btn">退出登录</button></div></section><section class="card"><h2>数据在云端</h2><p class="muted" style="margin-top:10px;line-height:1.9">数据保存在你自己的 Supabase 云端，手机和电脑共用同一份账本，改动会实时同步。JSON 导出现在只是手动备份，不再是同步的必要步骤。</p><div class="setting-actions"><button id="export-json" class="btn primary">导出 JSON 备份</button><button id="import-json" class="btn">导入 JSON</button><button id="export-csv" class="btn">导出 CSV</button></div><p class="muted" style="margin-top:12px">支持旧版 V1/V2 与当前 V3 备份；导入前会预览，不直接覆盖。退款、购买频率与规格字段会随 JSON 一起备份，生活成本和常买商品价格会用导入后的记录重新计算；两端请使用同一新版。</p></section><section class="card"><h2>这本账的状态</h2><dl class="kv-list"><div class="kv"><dt>全部记录</dt><dd>${activeRecords('').length} 笔</dd></div><div class="kv"><dt>退款中</dt><dd>${activeRecords('').filter(r=>refundStatusOf(r)==='pending').length} 笔</dd></div><div class="kv"><dt>最近备份</dt><dd>${esc(fmtBackupTime(db.last_backup_at))}</dd></div><div class="kv"><dt>当前版本</dt><dd>V3 · 简化退款追踪 + 成本基线 + 常买价格 · ${window.DEVICE_MODE==='phone'?'iPhone':'PC'}</dd></div></dl><p class="muted">清理浏览器数据不会影响云端账本；仍建议定期导出一份 JSON 留底。</p></section></div>`}
@@ -2300,8 +2323,7 @@ document.addEventListener('change', function (e) {
 });
 </script>
 
-<script id="parser-boost">
-(function(){
+<script id="parser-boost">(function(){
   if(typeof parseSentence!=='function')return;
   var BASE=parseSentence;
 
@@ -2428,6 +2450,72 @@ document.addEventListener('change', function (e) {
     }catch(e){}
     return rec;
   };
+})();
+</script>
+
+<script id="budget-js">
+(function(){
+  function budgetsMap(){var b=(typeof db!=='undefined'&&db)?db.budgets:null;return (b&&typeof b==='object'&&!Array.isArray(b))?b:{};}
+  function capOf(id){var v=budgetsMap()[id];return (v==null||v==='')?null:Number(v);}
+  function usedOf(list,id){return round2(list.filter(function(r){return (r.scene||'')===id}).reduce(function(s,r){return s+actualOf(r)},0));}
+
+  window.budgetCard=function(list){
+    try{
+      var ids=SCENES.map(function(s){return s.id}).filter(function(id){return capOf(id)!=null;});
+      if(!ids.length)return '';
+      var rows=ids.map(function(id){
+        var m=SCENE_MAP[id]||{label:id,icon:''},cap=capOf(id),used=usedOf(list,id);
+        var pct=cap>0?Math.min(100,used/cap*100):0;
+        var cls=used>cap?'over':(cap>0&&used/cap>=0.8?'near':'');
+        return '<div class="budget-row '+cls+'"><span class="budget-name">'+(m.icon||'')+' '+esc(m.label||id)+'</span>'
+          +'<div class="budget-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'
+          +'<b>'+money(used)+'<small> / '+capText(cap)+'</small></b></div>';
+      }).join('');
+      return '<section class="card budget-card"><div class="panel-heading"><h2>本月预算</h2>'
+        +'<button type="button" class="btn small" data-budget-edit>设置</button></div>'+rows+'</section>';
+    }catch(e){return '';}
+  };
+
+  function capText(n){return (Math.abs(n-Math.round(n))<0.005)?String(Math.round(n)):n.toFixed(2);}
+  window.budgetNote=function(id){
+    try{var cap=capOf(id);return cap==null?'':'<small class="budget-cap"> / '+capText(cap)+'</small>';}catch(e){return '';}
+  };
+
+  window.openBudgetEditor=function(){
+    var d=document.getElementById('budget-dialog');
+    if(!d){d=document.createElement('dialog');d.id='budget-dialog';d.className='dialog';document.body.appendChild(d);}
+    var cur=budgetsMap();
+    d.innerHTML='<div class="dialog-head"><h2>设置月度预算</h2>'
+      +'<button class="btn icon" type="button" id="budget-close">✕</button></div>'
+      +'<div class="dialog-body"><p class="hint">留空表示这栏不设预算。按大类统计，每月 1 号自动归零。</p>'
+      +'<div class="budget-form">'+SCENES.map(function(s){
+          var v=cur[s.id];
+          return '<label class="field"><span>'+(s.icon||'')+' '+esc(s.label)+'</span>'
+            +'<input type="number" min="0" step="10" inputmode="numeric" data-budget-input="'+s.id+'" value="'
+            +(v==null?'':esc(String(v)))+'" placeholder="不设"></label>';
+        }).join('')+'</div></div>'
+      +'<div class="dialog-foot"><button class="btn" type="button" id="budget-cancel">取消</button>'
+      +'<button class="btn primary" type="button" id="budget-save">保存</button></div>';
+    if(typeof d.showModal==='function'&&!d.open){try{d.showModal();}catch(e){}}
+    d.querySelector('#budget-close').onclick=function(){d.close();};
+    d.querySelector('#budget-cancel').onclick=function(){d.close();};
+    d.querySelector('#budget-save').onclick=async function(){
+      var next={};
+      Array.prototype.forEach.call(d.querySelectorAll('[data-budget-input]'),function(inp){
+        var v=Number(inp.value);
+        if(inp.value!==''&&isFinite(v)&&v>0)next[inp.dataset.budgetInput]=round2(v);
+      });
+      try{
+        var snap=structuredClone(db);var n=structuredClone(db);n.budgets=next;
+        await commitDB(snap,n);db=n;d.close();render();
+      }catch(e){alert('保存预算失败：'+(e&&e.message||e));}
+    };
+  };
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-budget-edit]');
+    if(b){e.preventDefault();window.openBudgetEditor();}
+  });
 })();
 </script>
 </body>
