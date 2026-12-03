@@ -176,6 +176,9 @@ body.device-phone .budget-row{grid-template-columns:78px minmax(0,1fr) auto;gap:
 body.device-phone .budget-name{font-size:12.5px}
 .budget-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
 body.device-phone .budget-form{grid-template-columns:1fr 1fr}
+.cost-budget-entry{display:flex;justify-content:flex-end;margin:10px 0 2px}
+body.device-phone .cost-budget-entry{margin:8px 0 0}
+body.device-phone .cost-budget-entry .btn{font-size:13px;padding:6px 12px}
 body.device-phone .dialog-foot .btn{min-width:0}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .name-matches{display:flex;flex-direction:column;gap:8px;margin-top:4px}
@@ -1588,7 +1591,7 @@ function renderCosts(){
  const all=activeRecords(''),months=[...new Set(all.map(r=>monthOf(r.purchase_date)).filter(Boolean))].sort().reverse();
  if(!months.includes(state.costMonth))state.costMonth=months[0]||monthOf(today());
  const month=activeRecords(state.costMonth);
- return `<div class="cost-page"><div class="cost-topbar"><div><span class="cost-eyebrow">MONTHLY LIVING COST</span><h2>每月基础生活成本</h2><p>把维持日常生活的钱和额外、一次性支出分开看</p></div><label class="cost-month-field"><span>查看月份</span><select id="cost-month" aria-label="查看月份">${months.map(m=>`<option value="${esc(m)}" ${m===state.costMonth?'selected':''}>${esc(livingMonthLabel(m))}</option>`).join('')}</select></label></div>${livingCostPanel(all,month,{standalone:true,selectedMonth:state.costMonth})}</div>`;
+ return `<div class="cost-page"><div class="cost-topbar"><div><span class="cost-eyebrow">MONTHLY LIVING COST</span><h2>每月基础生活成本</h2><p>把维持日常生活的钱和额外、一次性支出分开看</p></div><label class="cost-month-field"><span>查看月份</span><select id="cost-month" aria-label="查看月份">${months.map(m=>`<option value="${esc(m)}" ${m===state.costMonth?'selected':''}>${esc(livingMonthLabel(m))}</option>`).join('')}</select></label></div><div class="cost-budget-entry"><button type="button" class="btn small" data-budget-edit>月度预算</button></div>${livingCostPanel(all,month,{standalone:true,selectedMonth:state.costMonth})}</div>`;
 }
 
 const PRICE_PRODUCTS=[
