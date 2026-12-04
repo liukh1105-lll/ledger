@@ -236,6 +236,10 @@ body.device-phone .kpi-grid{gap:10px}
 body.device-phone .kpi{padding:12px 14px;min-height:0}
 body.device-phone .kpi span{font-size:12px}
 body.device-phone .kpi b{font-size:21px;margin-top:2px}
+body.device-phone .record{content-visibility:auto;contain-intrinsic-size:auto 76px}
+body.device-phone .card{box-shadow:0 2px 10px rgba(24,26,48,.05)}
+body.device-phone dialog::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.device-phone #cloud-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}
 .chip-all{display:none}
 body.device-phone .filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;gap:8px;margin:2px 0 0;width:100%;align-self:stretch}
 body.device-phone .filters .field{flex:1 1 auto;min-width:0;font-size:0;gap:0}
@@ -1848,8 +1852,9 @@ function renderHome(){
 }
 function filteredRecords(){return activeRecords(state.month).filter(r=>(!state.q||(r.name+' '+r.note+' '+r.platform).toLowerCase().includes(state.q.toLowerCase()))&&(!state.scene||r.scene===state.scene)&&(!state.necessity||r.necessity===state.necessity)&&(!state.refund||refundStatusOf(r)===state.refund))}
 function filterHTML(){return `<div class="toolbar"><input class="search" id="filter-q" aria-label="搜索记录" placeholder="搜索名称、平台或备注" value="${esc(state.q)}"><button class="btn" data-new>＋ 记一笔</button><button class="btn small" data-all-records>清除筛选</button></div><div class="filters"><label class="field month-native">月份<input type="month" id="filter-month" value="${esc(state.month)}"></label><label class="field month-sel"><select id="filter-month-sel">${monthOptionsHTML(state.month)}</select></label><button class="filter-toggle" type="button" id="filter-toggle">更多筛选</button><div class="filter-extra"><label class="field">场景<select id="filter-scene">${options([['','全部场景'],...SCENES.map(s=>[s.id,s.label])],state.scene)}</select></label><label class="field">必要性<select id="filter-necessity">${options([['','全部必要性'],...NECESSITIES.map(s=>[s.id,s.label])],state.necessity)}</select></label><label class="field">退款状态<select id="filter-refund">${options([['','全部状态'],...Object.entries(REFUND_STATUS_MAP)],state.refund||'')}</select></label></div><button class="chip-all" type="button" data-all-months>全部</button></div><div class="toolbar"><button class="btn small" id="all-months">查看全部月份</button>${state.refund==='pending'?'<span class="tag return-pending">当前只看退款中</span>':''}</div>`}
+var LIST_LIMIT=function(){return document.body.classList.contains('device-phone')?60:200;};
 function renderList(){
- const list=filteredRecords(),limit=state.listLimit||200,groups=new Map();
+ const list=filteredRecords(),limit=state.listLimit||LIST_LIMIT(),groups=new Map();
  for(const r of list){if(!groups.has(r.purchase_date))groups.set(r.purchase_date,[]);groups.get(r.purchase_date).push(r)}
  let left=limit;
  const days=[...groups].sort((a,b)=>b[0].localeCompare(a[0])).map(([date,items])=>{
@@ -1882,7 +1887,7 @@ function bindView(){
  $$('[data-new]').forEach(b=>b.onclick=()=>openEditor());$$('[data-edit]').forEach(b=>b.onclick=()=>openEditor(db.records.find(r=>r.id===b.dataset.edit)));$$('[data-go]').forEach(b=>b.onclick=()=>nav(b.dataset.go));if($('#cost-month'))$('#cost-month').onchange=e=>{state.costMonth=e.target.value;render()};$$('[data-cost-type]').forEach(b=>b.onclick=()=>{state.costType=b.dataset.costType;render()});$$('[data-cost-bucket]').forEach(b=>b.onclick=()=>showCostBucketDetail(b.dataset.costBucket));$$('[data-sub-name]').forEach(b=>b.onclick=()=>showSubscriptionDetail(b.dataset.subName));if($('#price-range'))$('#price-range').onchange=e=>{state.priceRange=e.target.value;render()};$$('[data-price-product]').forEach(b=>b.onclick=()=>{state.priceProduct=b.dataset.priceProduct;render()});
  $$('[data-pending-refunds]').forEach(b=>b.onclick=()=>{state.refundCenterFilter='pending';nav('refunds')});$$('[data-refund-filter]').forEach(b=>b.onclick=()=>{state.refundCenterFilter=b.dataset.refundFilter;render()});$$('[data-refund-update]').forEach(b=>b.onclick=()=>showRefundUpdate(b.dataset.refundUpdate));$$('[data-all-records]').forEach(b=>b.onclick=()=>openAllRecords());
  if($('#sentence-form'))$('#sentence-form').onsubmit=e=>{e.preventDefault();startBatch($('#sentence').value)};
- if($('#filter-q'))$('#filter-q').oninput=e=>{state.q=e.target.value;state.listLimit=200;const pos=e.target.selectionStart;render();$('#filter-q').focus();$('#filter-q').setSelectionRange(pos,pos)};
+ if($('#filter-q'))$('#filter-q').oninput=e=>{state.q=e.target.value;state.listLimit=LIST_LIMIT();var pos=e.target.selectionStart;clearTimeout(window.__qT);window.__qT=setTimeout(function(){render();var q=document.getElementById('filter-q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}},170)};
  for(const [id,key] of [['filter-month','month'],['filter-scene','scene'],['filter-necessity','necessity'],['filter-refund','refund'],['insight-month','month']])if($('#'+id))$('#'+id).onchange=e=>{state[key]=e.target.value;state.listLimit=200;render()};
  if($('#all-months'))$('#all-months').onclick=()=>{state.month='';state.listLimit=200;render()};
  if($('#list-more'))$('#list-more').onclick=()=>{state.listLimit=(state.listLimit||200)+200;render()};
