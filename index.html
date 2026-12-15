@@ -2032,6 +2032,7 @@ function startCopy(src){ if(!src)return;
  clone.refund_status='none';clone.refund=0;clone.expected_refund=null;
  clone.return_status='none';clone.return_shipping_fee=null;clone.insurance_fee=null;clone.shipping_reimbursed=null;
  clone.created_at='';clone.updated_at='';
+ if(clone.note&&/^一句话记账原文/.test(clone.note))clone.note='';
  window.__copySrc={date:src.purchase_date||'',time:src.purchase_time||''};
  openEditor(clone);
  const more=$('#more-info');
