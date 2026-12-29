@@ -175,18 +175,6 @@ body.device-phone .breakdown-row b{font-size:12.5px}
 body.device-phone .budget-cap{font-size:10px}
 body.device-phone .budget-row{grid-template-columns:78px minmax(0,1fr) auto;gap:8px}
 body.device-phone .budget-name{font-size:12.5px}
-.budget-row.sub .budget-name{padding-left:12px;color:var(--muted);font-size:12px}
-.budget-row.sub .budget-bar{height:6px}
-.budget-row.sub b{font-size:12.5px}
-.budget-item{display:flex;flex-direction:column}
-.budget-sub-details{margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:0 9px;background:#fafbff}
-.budget-sub-details summary{cursor:pointer;list-style:none;font-size:12px;color:var(--muted);padding:7px 0}
-.budget-sub-details summary::-webkit-details-marker{display:none}
-.budget-sub-details summary::before{content:'▸ ';display:inline-block;width:12px}
-.budget-sub-details[open] summary::before{content:'▾ '}
-.budget-sub-form{display:grid;grid-template-columns:1fr;gap:7px;padding:0 0 9px}
-.budget-sub-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-.budget-sub-form input{height:36px;font-size:13px;padding:0 8px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box}
 .budget-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px;align-items:start}
 body.device-phone .budget-form{grid-template-columns:1fr 1fr}
 .cost-budget-entry{display:flex;justify-content:flex-end;margin:10px 0 2px}
@@ -1100,7 +1088,7 @@ function pendingRefundCount(list){return list.filter(r=>refundStatusOf(r)==='pen
 const PLATFORMS=['','淘宝','天猫','京东','拼多多','抖音','美团','外卖','线下','其他','支付宝','淘宝闪购','App Store','抖音生活服务','抖音电商','盒马'];
 const DISCOUNT_TYPES=['碰一下','红包','满减','优惠券','商家减免','其他','工作日到店支付立减券','支付宝随机立减','现金抵价券','碰一下优惠','碰一下立减','碰友日立减','红包优惠'];
 const UNITS=['','包','件','瓶','盒','袋','桶','罐','箱','提','卷','张','套','条','根','双','对','份','杯','碗','板','个','支','片','枚','抽','次','升','毫升','克','千克','斤','两','L','ml','g','kg'];
-const freshDB=()=>({schema_version:3,records:[],created_at:iso(),last_backup_at:null,budgets:{},subBudgets:{}});
+const freshDB=()=>({schema_version:3,records:[],created_at:iso(),last_backup_at:null,budgets:{}});
 let db=freshDB();
 let state={view:'home',q:'',scene:'',necessity:'',refund:'',month:monthOf(today()),costMonth:monthOf(today()),costType:'basic',priceProduct:'cat_food',priceRange:'6',refundCenterFilter:'pending',editor:null,editingId:null,batch:[],batchText:''};
 const KV={db:null,
@@ -2492,37 +2480,21 @@ document.addEventListener('change', function (e) {
 <script id="budget-js">
 (function(){
   function budgetsMap(){var b=(typeof db!=='undefined'&&db)?db.budgets:null;return (b&&typeof b==='object'&&!Array.isArray(b))?b:{};}
-  function subBudgetsMap(){var b=(typeof db!=='undefined'&&db)?db.subBudgets:null;return (b&&typeof b==='object'&&!Array.isArray(b))?b:{};}
   function capOf(id){var v=budgetsMap()[id];return (v==null||v==='')?null:Number(v);}
-  function subCapOf(scene,sub){var v=subBudgetsMap()[scene+'|'+sub];return (v==null||v==='')?null:Number(v);}
   function usedOf(list,id){return round2(list.filter(function(r){return (r.scene||'')===id}).reduce(function(s,r){return s+actualOf(r)},0));}
-  function usedSubOf(list,scene,sub){return round2(list.filter(function(r){return (r.scene||'')===scene&&(r.subcategory||'')===sub;}).reduce(function(s,r){return s+actualOf(r)},0));}
-  function subKeysOf(scene){return Object.keys(subBudgetsMap()).filter(function(k){return k.indexOf(scene+'|')===0;}).map(function(k){return k.slice(scene.length+1);});}
   function capText(n){return (Math.abs(n-Math.round(n))<0.005)?String(Math.round(n)):n.toFixed(2);}
 
   window.budgetCard=function(list){
     try{
-      var ids=SCENES.map(function(s){return s.id}).filter(function(id){return capOf(id)!=null||subKeysOf(id).length>0;});
+      var ids=SCENES.map(function(s){return s.id}).filter(function(id){return capOf(id)!=null;});
       if(!ids.length)return '';
       var rows=ids.map(function(id){
-        var m=SCENE_MAP[id]||{label:id,icon:''},cap=capOf(id),out='';
-        if(cap!=null){
-          var used=usedOf(list,id),pct=cap>0?Math.min(100,used/cap*100):0;
-          var cls=used>cap?'over':(cap>0&&used/cap>=0.8?'near':'');
-          out+='<div class="budget-row '+cls+'"><span class="budget-name">'+(m.icon||'')+' '+esc(m.label||id)+'</span>'
-            +'<div class="budget-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'
-            +'<b>'+money(used)+'<small> / '+capText(cap)+'</small></b></div>';
-        }
-        subKeysOf(id).forEach(function(sub){
-          var sc=subCapOf(id,sub);if(sc==null)return;
-          var su=usedSubOf(list,id,sub),sp=sc>0?Math.min(100,su/sc*100):0;
-          var scls=su>sc?'over':(sc>0&&su/sc>=0.8?'near':'');
-          var label=(cap==null?((m.icon||'')+' '+esc(m.label||id)+' · '):'')+esc(sub);
-          out+='<div class="budget-row sub '+scls+'"><span class="budget-name">'+label+'</span>'
-            +'<div class="budget-bar"><i style="width:'+sp.toFixed(1)+'%"></i></div>'
-            +'<b>'+money(su)+'<small> / '+capText(sc)+'</small></b></div>';
-        });
-        return out;
+        var m=SCENE_MAP[id]||{label:id,icon:''},cap=capOf(id),used=usedOf(list,id);
+        var pct=cap>0?Math.min(100,used/cap*100):0;
+        var cls=used>cap?'over':(cap>0&&used/cap>=0.8?'near':'');
+        return '<div class="budget-row '+cls+'"><span class="budget-name">'+(m.icon||'')+' '+esc(m.label||id)+'</span>'
+          +'<div class="budget-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'
+          +'<b>'+money(used)+'<small> / '+capText(cap)+'</small></b></div>';
       }).join('');
       return '<section class="card budget-card"><div class="panel-heading"><h2>本月预算</h2>'
         +'<button type="button" class="btn small" data-budget-edit>设置</button></div>'+rows+'</section>';
@@ -2533,29 +2505,18 @@ document.addEventListener('change', function (e) {
     try{var cap=capOf(id);return cap==null?'':'<small class="budget-cap"> / '+capText(cap)+'</small>';}catch(e){return '';}
   };
 
-  function subcatListFor(scene){
-    var map=(typeof subcatMap==='function')?subcatMap():{};
-    var list=(map[scene]||[]).slice();
-    subKeysOf(scene).forEach(function(sub){if(list.indexOf(sub)<0)list.push(sub);});
-    return list;
-  }
   window.openBudgetEditor=function(){
     var d=document.getElementById('budget-dialog');
     if(!d){d=document.createElement('dialog');d.id='budget-dialog';d.className='dialog';document.body.appendChild(d);}
-    var cur=budgetsMap(),curSub=subBudgetsMap();
+    var cur=budgetsMap();
     d.innerHTML='<div class="dialog-head"><h2>设置月度预算</h2>'
       +'<button class="btn icon" type="button" id="budget-close">✕</button></div>'
-      +'<div class="dialog-body"><p class="hint">留空表示这栏不设预算。按大类统计，也可展开填写细分预算，每月 1 号自动归零。</p>'
+      +'<div class="dialog-body"><p class="hint">留空表示这栏不设预算。按大类统计，每月 1 号自动归零。</p>'
       +'<div class="budget-form">'+SCENES.map(function(s){
-          var v=cur[s.id],subs=subcatListFor(s.id);
-          var open=subs.some(function(sub){return subCapOf(s.id,sub)!=null;});
-          var subHtml=subs.length?('<details class="budget-sub-details"'+(open?' open':'')+'><summary>细分预算 <span class="muted">可选</span></summary><div class="budget-sub-form">'+subs.map(function(sub){
-            var sv=curSub[s.id+'|'+sub];
-            return '<label><span>'+esc(sub)+'</span><input type="number" min="0" step="10" inputmode="numeric" data-budget-sub-scene="'+esc(s.id)+'" data-budget-sub-name="'+esc(sub)+'" value="'+(sv==null?'':esc(String(sv)))+'" placeholder="不设"></label>';
-          }).join('')+'</div></details>'):'';
-          return '<div class="budget-item"><label class="field"><span>'+(s.icon||'')+' '+esc(s.label)+'</span>'
+          var v=cur[s.id];
+          return '<label class="field"><span>'+(s.icon||'')+' '+esc(s.label)+'</span>'
             +'<input type="number" min="0" step="10" inputmode="numeric" data-budget-input="'+s.id+'" value="'
-            +(v==null?'':esc(String(v)))+'" placeholder="不设"></label>'+subHtml+'</div>';
+            +(v==null?'':esc(String(v)))+'" placeholder="不设"></label>';
         }).join('')+'</div></div>'
       +'<div class="dialog-foot"><button class="btn" type="button" id="budget-cancel">取消</button>'
       +'<button class="btn primary" type="button" id="budget-save">保存</button></div>';
@@ -2563,17 +2524,13 @@ document.addEventListener('change', function (e) {
     d.querySelector('#budget-close').onclick=function(){d.close();};
     d.querySelector('#budget-cancel').onclick=function(){d.close();};
     d.querySelector('#budget-save').onclick=async function(){
-      var next={},nextSub={};
+      var next={};
       Array.prototype.forEach.call(d.querySelectorAll('[data-budget-input]'),function(inp){
         var v=Number(inp.value);
         if(inp.value!==''&&isFinite(v)&&v>0)next[inp.dataset.budgetInput]=round2(v);
       });
-      Array.prototype.forEach.call(d.querySelectorAll('[data-budget-sub-scene]'),function(inp){
-        var v=Number(inp.value),sc=inp.dataset.budgetSubScene,sub=inp.dataset.budgetSubName;
-        if(inp.value!==''&&isFinite(v)&&v>0&&sc&&sub)nextSub[sc+'|'+sub]=round2(v);
-      });
       try{
-        var snap=structuredClone(db);var n=structuredClone(db);n.budgets=next;n.subBudgets=nextSub;
+        var snap=structuredClone(db);var n=structuredClone(db);n.budgets=next;
         await commitDB(snap,n);db=n;d.close();render();
       }catch(e){alert('保存预算失败：'+(e&&e.message||e));}
     };
