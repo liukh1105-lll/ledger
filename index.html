@@ -1733,7 +1733,20 @@ function pricePoints(values,x0,x1,y0,y1){
 function pricePolyline(points){return points.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
 function priceTrendChart(a){
  if(!a.rows.length)return `<div class="price-chart-empty"><span>⌁</span><b>这个范围还没有购买记录</b><small>切换商品或时间范围后再看看</small></div>`;
- const compact=window.innerWidth<=560,hasUnit=a.unitRows.length>0;
+ const compact=window.innerWidth<=560;
+ const unitOnly=!!(a.product&&a.product.id==='cat_litter'&&a.unitRows.length>0);
+ if(unitOnly){
+  const width=compact?350:740,height=compact?190:220,x0=compact?40:54,x1=compact?326:686,gridX0=compact?34:48,gridX1=compact?332:692,center=width/2;
+  const y0=compact?34:40,y1=compact?128:154,dateY=compact?168:196;
+  const pts=pricePoints(a.unitRows.map(x=>({value:x.spec.unitPrice,row:x})),x0,x1,y0,y1);
+  const gridYs=[y0,Math.round((y0+y1)/2),y1];
+  const grid=gridYs.map(y=>`<line x1="${gridX0}" y1="${y}" x2="${gridX1}" y2="${y}"/>`).join('');
+  const line=pts.length>1?`<polyline class="price-line-unit" points="${pricePolyline(pts)}"/>`:'';
+  const dots=pts.map(p=>`<g><circle class="price-dot-unit" cx="${p.x}" cy="${p.y}" r="4"/><text class="price-unit-label" x="${p.x}" y="${Math.max(y0-8,p.y-9)}">${compact?('¥'+p.value.toFixed(2)):('¥'+p.value.toFixed(2)+'/kg')}</text></g>`).join('');
+  const dates=pts.map(p=>`<text class="price-date-label" x="${p.x}" y="${dateY}">${p.row.r.purchase_date.slice(5)}</text>`).join('');
+  return `<svg class="price-chart has-unit unit-only" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(a.product.short)}每 kg 价格趋势"><g class="price-grid">${grid}</g><text class="price-band-label" x="${compact?4:10}" y="${compact?20:24}">每 kg 单价</text>${line}${dots}${dates}</svg>`;
+ }
+ const hasUnit=a.unitRows.length>0;
  const width=compact?350:740,height=hasUnit?276:(compact?160:196),x0=compact?40:54,x1=compact?326:686,gridX0=compact?34:48,gridX1=compact?332:692,center=width/2;
  const totalY0=hasUnit?28:(compact?24:30),totalY1=hasUnit?122:(compact?82:108),unitY0=164,unitY1=226,dateY=hasUnit?260:(compact?150:178);
  const totalValues=a.rows.map(x=>({value:x.value,row:x})),total=pricePoints(totalValues,x0,x1,totalY0,totalY1),unitValues=a.unitRows.map(x=>({value:x.spec.unitPrice,row:x})),unit=pricePoints(unitValues,x0,x1,unitY0,unitY1);
@@ -1746,6 +1759,7 @@ function priceTrendChart(a){
  const unitBand=hasUnit?`<text class="price-band-label" x="${compact?4:10}" y="170">单位价</text>${unitLine}${unitDots}`:`<text class="price-unit-empty" x="${center}" y="${compact?116:145}">暂无可用的规格信息，先按总价比较</text>`;
  return `<svg class="price-chart ${hasUnit?'has-unit':'total-only'}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(a.product.short)}价格趋势"><g class="price-grid">${grid}</g><text class="price-band-label" x="${compact?4:10}" y="${compact?30:34}">总价</text>${totalLine}${totalDots}${unitBand}${dates}</svg>`;
 }
+
 function priceAdvice(a){
  if(!a.latest)return {tone:'neutral',title:'还没有可比较的购买记录',text:'切换商品或时间范围后再看看。'};
  const d=a.deviation;
@@ -1786,7 +1800,7 @@ function renderPrices(){
   <section class="price-products" aria-label="选择常买商品">${PRICE_PRODUCTS.map(p=>{const count=activeRecords('').filter(r=>priceMatch(r,p)).length,on=p.id===a.product.id;return `<button type="button" class="price-product ${on?'is-active':''}" data-price-product="${p.id}" aria-pressed="${on}"><span class="price-product-icon">${p.icon}</span><span><b class="p-name">${esc(p.short)}</b><b class="p-chip">${esc(p.chip||p.short)}</b><small>${count} 笔购买记录</small></span></button>`}).join('')}</section>
   ${priceRestockCard(a)}
   <section class="price-metrics" aria-label="价格摘要">${priceMetric('最近一次实际支出',latest?money(latest.value):'—',latest?latest.r.purchase_date:'暂无记录')}${priceMetric('最近三次平均',a.avg!=null?money(a.avg):'—',`当前范围 ${a.rows.length} 笔`)}${priceMetric('当前偏离幅度',deviation,a.deviation==null?'暂无可比数据':(a.devByUnit?'按单位价格对比最近三次':'相对最近三次平均'),a.deviation!=null&&a.deviation<=-5?'good':a.deviation!=null&&a.deviation>=5?'watch':'')}${(a.product&&a.product.kind==='AI')?'':priceMetric('最近可用单位价格',unitValue,a.latestUnit?`${a.latestUnit.spec.label} · 按实际支出计算`:'现有记录缺少规格','unit')}</section>
-  <section class="price-analysis-grid"><article class="price-card price-trend-card"><div class="price-card-head"><div><h3>价格变化趋势</h3><p>${esc(priceRangeLabel(range))} · ${a.rows.length} 次购买</p></div><div class="price-legend"><span class="total"><i></i>实际支出</span>${a.unitRows.length?'<span class="unit"><i></i>单位价格</span>':''}</div></div>${priceTrendChart(a)}</article><aside class="price-side"><article class="price-card price-advice"><div class="price-card-head"><div><h3>智能诊断与建议</h3><p>基于当前账本记录</p></div><span class="price-spark">✦</span></div><div class="price-advice-box ${advice.tone}"><b>${esc(advice.title)}</b><p>${esc(advice.text)}</p></div></article><details class="price-card price-method" open><summary><span><b>计算说明</b><small>为什么要补充规格</small></span><i>⌄</i></summary><div class="price-method-body"><p>总价高不一定更贵，净含量也可能更多。最关键的是统一规格后比较：</p><strong>单位价格 = 实际支出 ÷ 净含量</strong><p>补货窗口只根据真实购买日期估算，不会把预计退款、备注或未记录库存假装算成剩余用量。</p></div></details></aside></section>
+  <section class="price-analysis-grid"><article class="price-card price-trend-card"><div class="price-card-head"><div><h3>价格变化趋势</h3><p>${esc(priceRangeLabel(range))} · ${a.rows.length} 次购买</p></div><div class="price-legend">${a.product.id==='cat_litter'?'<span class="unit"><i></i>每 kg 价格</span>':'<span class="total"><i></i>实际支出</span>'+(a.unitRows.length?'<span class="unit"><i></i>单位价格</span>':'')}</div></div>${priceTrendChart(a)}</article><aside class="price-side"><article class="price-card price-advice"><div class="price-card-head"><div><h3>智能诊断与建议</h3><p>基于当前账本记录</p></div><span class="price-spark">✦</span></div><div class="price-advice-box ${advice.tone}"><b>${esc(advice.title)}</b><p>${esc(advice.text)}</p></div></article><details class="price-card price-method" open><summary><span><b>计算说明</b><small>为什么要补充规格</small></span><i>⌄</i></summary><div class="price-method-body"><p>总价高不一定更贵，净含量也可能更多。最关键的是统一规格后比较：</p><strong>单位价格 = 实际支出 ÷ 净含量</strong><p>补货窗口只根据真实购买日期估算，不会把预计退款、备注或未记录库存假装算成剩余用量。</p></div></details></aside></section>
   <section class="price-card price-history${(a.product&&a.product.kind==='AI')?' price-no-spec':''}"><div class="price-card-head"><div><h3>购买记录明细</h3><p>${esc(a.product.name)} · ${a.rows.length} 笔</p></div><span class="price-history-note">点击记录可补充规格</span></div>${priceHistory(a)}</section>
  </div>`;
 }
