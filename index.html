@@ -1715,11 +1715,13 @@ function priceRestockAnalysis(records){
 function priceAnalysis(){
  const product=priceProduct(state.priceProduct),start=priceRangeStart(state.priceRange),allRecords=priceRecordSort(activeRecords('').filter(r=>priceMatch(r,product))),records=allRecords.filter(r=>!start||r.purchase_date>=start);
  const rows=records.map(r=>({r,value:actualOf(r),spec:priceSpec(r)})),latest=rows.at(-1)||null,last3=rows.slice(-3),avg=last3.length?round2(last3.reduce((s,x)=>s+x.value,0)/last3.length):null;
- const valid=rows.filter(x=>x.spec);const prev3=valid.slice(-4,-1);const prevUnitAvg=prev3.length===3?prev3.reduce((s,x)=>s+x.spec.unitPrice,0)/prev3.length:null;const devByUnit=!!(latest&&latest.spec&&prevUnitAvg!=null);const deviation=devByUnit?round2((latest.spec.unitPrice-prevUnitAvg)/prevUnitAvg*100):(latest&&avg?round2((latest.value-avg)/avg*100):null);
+ const valid=rows.filter(x=>x.spec);
  const unitCount={};valid.forEach(x=>{const u=x.spec.unit;unitCount[u]=(unitCount[u]||0)+1});
  const lastUnit=valid.length?valid.at(-1).spec.unit:'';
  const unit=Object.keys(unitCount).sort((x,y)=>(unitCount[y]-unitCount[x])||(x===lastUnit?-1:y===lastUnit?1:0))[0]||'';
  const unitRows=unit?valid.filter(x=>x.spec.unit===unit):[],unit3=unitRows.slice(-3),unitAvg=unit3.length?round2(unit3.reduce((s,x)=>s+x.spec.unitPrice,0)/unit3.length):null,latestUnit=unitRows.at(-1)||null;
+ const devByUnit=!!(latest&&latest.spec&&unitAvg!=null&&latest.spec.unit===unit);
+ const deviation=devByUnit?round2((latest.spec.unitPrice-unitAvg)/unitAvg*100):(latest&&avg?round2((latest.value-avg)/avg*100):null);
  return {product,allRecords,records,rows,latest,avg,deviation,devByUnit,valid,latestUnit,unit,unitRows,unitAvg,restock:priceRestockAnalysis(allRecords)};
 }
 function priceMetric(label,value,note,cls=''){
@@ -1751,11 +1753,20 @@ function priceTrendChart(a){
 function priceAdvice(a){
  if(!a.latest)return {tone:'neutral',title:'还没有可比较的购买记录',text:'切换商品或时间范围后再看看。'};
  const d=a.deviation;
- let title='当前总价与最近三次平均接近',text=`最近一次实际支出 ${money(a.latest.value)}，最近 ${Math.min(3,a.rows.length)} 次平均 ${money(a.avg)}。`,tone='neutral';
- if(d!=null&&d>=5){tone='watch';title=`当前总价比最近三次平均高 ${Math.abs(d).toFixed(1)}%`;text+=' 如果不着急，可以等价格更合适时再买。'}
- else if(d!=null&&d<=-5){tone='good';title=`当前总价比最近三次平均低 ${Math.abs(d).toFixed(1)}%`;text+=' 这次总价相对更低。'}
- if(!a.latestUnit)text+=' 但现有记录缺少可计算的净含量，暂时不能判断单位价格是否真的更划算。';
- else if(a.unitAvg){const ud=round2((a.latestUnit.spec.unitPrice-a.unitAvg)/a.unitAvg*100);text+=` 当前单位价格为 ¥${a.latestUnit.spec.unitPrice.toFixed(2)}/${a.unit}，比最近可比记录均价${ud>0?'高':'低'} ${Math.abs(ud).toFixed(1)}%。`;tone=ud<=-3?'good':ud>=3?'watch':tone;}
+ let title,text,tone='neutral';
+ if(a.devByUnit&&a.latestUnit&&a.unitAvg!=null){
+  const ud=round2((a.latestUnit.spec.unitPrice-a.unitAvg)/a.unitAvg*100),pct=Math.abs(ud).toFixed(1);
+  title=ud>=5?`当前单位价格比最近三次平均高 ${pct}%`:ud<=-5?`当前单位价格比最近三次平均低 ${pct}%`:'当前单位价格与最近三次平均接近';
+  text=`最近一次实际支出 ${money(a.latest.value)}，最近 ${Math.min(3,a.unitRows.length)} 次单位价平均 ¥${a.unitAvg.toFixed(2)}/${a.unit}。当前单位价格为 ¥${a.latestUnit.spec.unitPrice.toFixed(2)}/${a.unit}。`;
+  if(ud>=5){tone='watch';text+=' 如果不着急，可以等价格更合适时再买。'}
+  else if(ud<=-5){tone='good';text+=' 这次单位价相对更低。'}
+ }else{
+  title='当前总价与最近三次平均接近';text=`最近一次实际支出 ${money(a.latest.value)}，最近 ${Math.min(3,a.rows.length)} 次平均 ${money(a.avg)}。`;
+  if(d!=null&&d>=5){tone='watch';title=`当前总价比最近三次平均高 ${Math.abs(d).toFixed(1)}%`;text+=' 如果不着急，可以等价格更合适时再买。'}
+  else if(d!=null&&d<=-5){tone='good';title=`当前总价比最近三次平均低 ${Math.abs(d).toFixed(1)}%`;text+=' 这次总价相对更低。'}
+  if(!a.latestUnit)text+=' 但现有记录缺少可计算的净含量，暂时不能判断单位价格是否真的更划算。';
+  else if(a.unitAvg){const ud=round2((a.latestUnit.spec.unitPrice-a.unitAvg)/a.unitAvg*100);text+=` 当前单位价格为 ¥${a.latestUnit.spec.unitPrice.toFixed(2)}/${a.unit}，比最近可比记录均价${ud>0?'高':'低'} ${Math.abs(ud).toFixed(1)}%。`;tone=ud<=-3?'good':ud>=3?'watch':tone;}
+ }
  return {tone,title,text};
 }
 function priceRestockSummary(restock){
@@ -2150,6 +2161,7 @@ async function saveEditor(){
   // 退货状态不清空任何历史费用；到账金额由用户填写并由 normalizeRecord 校验。
   if($('#has-discount').checked){if(obj.original_price==='')throw new Error('请填写优惠前金额');const ds=readDiscountRows();if(ds.some(d=>d.amount===''||!Number.isFinite(Number(d.amount))||Number(d.amount)<0))throw new Error('请补全优惠金额，或删除空白优惠项');const gross=Number(obj.original_price),sum=ds.reduce((s,d)=>s+Number(d.amount),0);if(!Number.isFinite(gross)||gross<0||sum>gross)throw new Error('优惠不能超过优惠前金额');obj.original_price=gross;obj.discounts=ds.map(d=>({...d,amount:Number(d.amount)}));obj.price=Math.round((gross-sum)*100)/100;obj.discount_rate=null}
   else{obj.original_price=null;obj.discounts=[];obj.discount_rate=null}
+  if(obj.is_fuel&&Number(obj.purchase_unit_price)>0){const gross=obj.original_price!=null&&obj.original_price!==''?Number(obj.original_price):Number(obj.price);if(gross>0){const calc=round2(gross/Number(obj.purchase_unit_price));if(calc>0&&(obj.spec_unit==='L'||obj.spec_unit==='升'||!obj.spec_unit||Math.abs(Number(obj.spec_amount||0)-calc)>0.05)){if(!obj.spec_unit)obj.spec_unit='L';obj.spec_amount=calc;}}}
   if(obj.purchase_time&&obj.source_system!=='alipay')obj.purchase_period=periodFromTime(obj.purchase_time);
   obj.purchase_datetime=obj.purchase_time?`${obj.purchase_date} ${obj.purchase_time}`:'';
   const r=normalizeRecord(obj,true);r.updated_at=iso();
